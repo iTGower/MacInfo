@@ -1,0 +1,24 @@
+# Swift / Build
+.build/
+.swiftpm/
+dist/
+build/
+DerivedData/
+
+# macOS & Xcode user-specific files
+.DS_Store
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# Secrets & Signing
+.env
+.env.*
+!.env.example
+*.p12
+*.p8
+*.cer
+*.key
+*.mobileprovision
+
