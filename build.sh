@@ -62,7 +62,7 @@ build_target() {
     rm -f "$BUILD_DIR/${APP_NAME}-"*"-${MACSENSE_ARCH}.dmg" "$BUILD_DIR/${APP_NAME}-${MACSENSE_ARCH}.dmg"
 
     echo "   • Версия:    v$APP_VERSION"
-    echo -n "   • MacSense:  "
+    echo -n "   • MacInfo:  "
     lipo -archs "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
 
     local HELPER_PATH
@@ -123,19 +123,19 @@ done
 
 NOTES_FILE="$BUILD_DIR/RELEASE_NOTES.md"
 cat << 'NOTES' > "$NOTES_FILE"
-# MacSense v__VER__
+# MacInfo v__VER__
 
 ## Что нового
 * Добавлено / улучшено: *(опишите ключевые изменения этого релиза)*
 * Исправлено: *(укажите исправленные ошибки)*
 
 ## Какой файл скачать
-* **`MacSense-v__VER__-arm64.dmg`** — для Mac на чипах Apple Silicon (M1 / M2 / M3 / M4 и новее)
-* **`MacSense-v__VER__-x86_64.dmg`** — для Mac на процессорах Intel
-* **`MacSense-v__VER__-universal.dmg`** — универсальная версия (подходит для любых Mac)
+* **`MacInfo-v__VER__-arm64.dmg`** — для Mac на чипах Apple Silicon (M1 / M2 / M3 / M4 и новее)
+* **`MacInfo-v__VER__-x86_64.dmg`** — для Mac на процессорах Intel
+* **`MacInfo-v__VER__-universal.dmg`** — универсальная версия (подходит для любых Mac)
 
 ## Установка
-1. Откройте скачанный `.dmg` и перетащите **MacSense** в папку **Программы (Applications)**.
+1. Откройте скачанный `.dmg` и перетащите **MacInfo** в папку **Программы (Applications)**.
 2. При первом запуске откройте **Системные настройки → Конфиденциальность и безопасность** и нажмите **«Всё равно открыть»** (либо выполните: `xattr -cr /Applications/MacInfo.app`).
 
 ## Контрольные суммы (SHA-256)
