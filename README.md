@@ -1,4 +1,4 @@
-# MacSense
+# MacInfo
 
 **English** | [Русский](README.ru.md)
 
@@ -54,10 +54,10 @@ A comprehensive native macOS system telemetry, hardware monitoring, cooling cont
 ## Installation
 
 1. Go to the **[Releases](../../releases)** page and download the appropriate `.dmg` installer:
-   * `MacSense-vX.X.X-arm64.dmg` — for **Apple Silicon** Macs
-   * `MacSense-vX.X.X-x86_64.dmg` — for **Intel-based** Macs
-   * `MacSense-vX.X.X-universal.dmg` — **Universal** build (compatible with all Macs)
-2. Open the downloaded `.dmg` file and drag **MacSense** into your **Applications** folder.
+   * `MacInfo-vX.X.X-arm64.dmg` — for **Apple Silicon** Macs
+   * `MacInfo-vX.X.X-x86_64.dmg` — for **Intel-based** Macs
+   * `MacInfo-vX.X.X-universal.dmg` — **Universal** build (compatible with all Macs)
+2. Open the downloaded `.dmg` file and drag **MacInfo** into your **Applications** folder.
 
 <p align="center">
   <img src="screenshots/dmg-installer.png" alt="MacSense DMG Installer" width="600">
@@ -68,7 +68,7 @@ Because this app is not notarized with a paid Apple Developer certificate, macOS
 * **Option 1 (System Settings):** Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
 * **Option 2 (Terminal):** Remove the quarantine attribute by running:
   ```bash
-  xattr -cr "/Applications/MacSense.app"
+  xattr -cr "/Applications/MacInfo.app"
   ```
 
 ---
@@ -85,7 +85,7 @@ Because this app is not notarized with a paid Apple Developer certificate, macOS
 ### Build Instructions
 ```bash
 git clone https://github.com
-cd MacSense
+cd MacInfo
 chmod +x build.sh
 
 # Build all targets (arm64, x86_64, universal)

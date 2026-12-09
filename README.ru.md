@@ -1,4 +1,4 @@
-# MacSense
+# MacInfo
 
 [English](README.md) | **Русский**
 
@@ -54,10 +54,10 @@
 ## Установка
 
 1. Перейдите на страницу **[Releases](../../releases)** и скачайте подходящий образ диска (`.dmg`):
-   * `MacSense-vX.X.X-arm64.dmg` — для Mac на чипах **Apple Silicon**
-   * `MacSense-vX.X.X-x86_64.dmg` — для Mac на процессорах **Intel**
-   * `MacSense-vX.X.X-universal.dmg` — **универсальная сборка** (подходит для любых Mac)
-2. Откройте скачанный `.dmg`-файл и перетащите **MacSense** в папку **Программы (`Applications`)**.
+   * `MacInfo-vX.X.X-arm64.dmg` — для Mac на чипах **Apple Silicon**
+   * `MacInfo-vX.X.X-x86_64.dmg` — для Mac на процессорах **Intel**
+   * `MacInfo-vX.X.X-universal.dmg` — **универсальная сборка** (подходит для любых Mac)
+2. Откройте скачанный `.dmg`-файл и перетащите **MacInfo** в папку **Программы (`Applications`)**.
 
 <p align="center">
   <img src="screenshots/dmg-installer.png" alt="Установщик MacSense DMG" width="600">
@@ -68,7 +68,7 @@
 * **Вариант 1 (Системные настройки):** откройте **Системные настройки → Конфиденциальность и безопасность**, пролистайте вниз и нажмите **«Всё равно открыть»**.
 * **Вариант 2 (Терминал):** снимите атрибут карантина с помощью команды:
   ```bash
-  xattr -cr "/Applications/MacSense.app"
+  xattr -cr "/Applications/MacInfo.app"
   ```
 
 ---
@@ -85,7 +85,7 @@
 ### Инструкция по сборке
 ```bash
 git clone https://github.com
-cd MacSense
+cd MacInfo
 chmod +x build.sh
 
 # Собрать все версии (arm64, x86_64, universal)
