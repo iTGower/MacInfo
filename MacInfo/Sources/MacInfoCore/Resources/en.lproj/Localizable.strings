@@ -1,0 +1,597 @@
+/* MacInfo interface localization. Russian source keys; %@ values are interpolation arguments. */
+" памяти" = " memory";
+"%.0f мА" = "%.0f mA";
+"%.1f Вт" = "%.1f W";
+"%.2f В" = "%.2f V";
+"%@ · %@. Выбранные настройки и данные приложения также будут перемещены в Корзину." = "%@ · %@. Selected app settings and data will also be moved to Trash.";
+"%@ д %@ ч" = "%@ d %@ h";
+"%@ датчиков" = "Sensors: %@";
+"%@ мА·ч" = "%@ mAh";
+"%@ объектов" = "Items: %@";
+"%@ приложений" = "Applications: %@";
+"%@ свободно" = "%@ available";
+"%@ ч %@ мин" = "%@ h %@ min";
+"%@ ч %@ мин %@" = "%@ h %@ min %@";
+"%@ ядер" = "Cores: %@";
+"%@ ядер CPU" = "CPU cores: %@";
+"%@: путь не входит в разрешённые папки" = "%@: path is outside the allowed folders";
+"/с" = "/s";
+"0–100% на ядро" = "0–100% per core";
+"CPU · кристалл" = "CPU · die";
+"CPU · рядом с чипом" = "CPU · proximity";
+"CPU · теплоотвод" = "CPU · heatsink";
+"GPU · кристалл" = "GPU · die";
+"GPU · рядом с чипом" = "GPU · proximity";
+"Mac работает от сети" = "Mac is using AC power";
+"MacInfo · Отчёт о системе" = "MacInfo · System report";
+"SMC не предоставил данные вентиляторов. На Mac с пассивным охлаждением вентиляторов нет; на других моделях доступ может быть ограничен системой." = "SMC did not provide fan data. Fanless Macs use passive cooling; access on other models may be restricted by the system.";
+"TRIM поддерживается" = "TRIM is supported";
+"TRIM сообщает SSD, какие блоки больше не используются. Статус читается из системного отчёта NVMe. В этой версии приложение показывает доступную информацию и не изменяет конфигурацию драйверов." = "TRIM tells the SSD which blocks are no longer in use. Status comes from the NVMe system report. This version displays available information without changing driver settings.";
+"macOS использует свободную память для кэширования файлов и освобождает её при необходимости. Нагрузка на память информативнее самого процента занятости." = "macOS uses spare memory to cache files and releases it when needed. Memory pressure is more informative than the percentage used alone.";
+"АВТО · macOS" = "AUTO · macOS";
+
+"Авто" = "Auto";
+"Тихий" = "Quiet";
+"Баланс" = "Balance";
+"Игры" = "Games";
+"Кривая" = "Curve";
+"КРИВАЯ" = "Curve";
+"Настроить" = "Tune";
+"Готово" = "Ready";
+"Режим" = "Mode";
+"Фиксированная скорость" = "Fixed speed";
+"Сбросить в Авто" = "Reset to Auto";
+"ОХЛАЖДЕНИЕ" = "COOLING";
+"Вентилятор" = "Fan";
+"Вручную" = "Manually";
+"ВРУЧНУЮ ·" = "Manually ·";
+"Вентилятор %d" = "Fan %d";
+"Настройки вентилятора" = "Fan Settings";
+"Управление охлаждением" = "Cooling Control";
+"Скорость вентиляторов автоматически регулируется системой macOS." = "Fan speed is automatically managed by macOS.";
+
+"Автозагрузка" = "Startup";
+"Агенты запуска и фоновые службы, установленные на вашем Mac." = "Startup agents and background services installed on your Mac.";
+"Агенты не найдены" = "No agents found";
+"Агенты системы" = "System agents";
+"Активные процессы" = "Active processes";
+"Анализ приложений" = "Application scan";
+"Анализ файлов" = "File scan";
+"Архитектура" = "Architecture";
+"Б" = "B";
+"Батарея" = "Battery";
+"Батарея · ячейка 1" = "Battery · cell 1";
+"Батарея · ячейка 2" = "Battery · cell 2";
+"Батарея: %@" = "Battery: %@";
+"Большие приложения могут потребовать больше времени. Сканируются /Applications и ~/Applications." = "Large applications may take longer. Scanning /Applications and ~/Applications.";
+"В Корзину…" = "Move to Trash…";
+"В доступных папках LaunchAgents и LaunchDaemons нет конфигураций." = "No configurations were found in the accessible LaunchAgents and LaunchDaemons folders.";
+"В реальном времени" = "Live monitoring";
+"Ваш Mac. Все важные показатели в одном месте." = "Your Mac. All the essential stats in one place.";
+"Вентилятор %@" = "Fan %@";
+"Вентиляторы недоступны" = "Fan data unavailable";
+"Вентиляторы:" = "Fans:";
+"Версия %@" = "Version %@";
+"Время" = "Time";
+"Время работы" = "Uptime";
+"Все данные остаются на Mac" = "All data stays on your Mac";
+"Все показатели обрабатываются локально. Приложение не отправляет данные в интернет." = "All metrics are processed locally. The app does not send data to the internet.";
+"Встроенная батарея не обнаружена" = "No built-in battery detected";
+"Встроенный SSD" = "Internal SSD";
+"Встроенный аккумулятор не обнаружен. На настольных Mac этот раздел не содержит показателей батареи." = "No built-in battery was detected. Desktop Macs do not have battery readings in this section.";
+"Встроенный накопитель" = "Internal drive";
+"Всё под контролем" = "Everything at a glance";
+"Выберите приложение" = "Select an application";
+"Выбрано" = "Selected";
+"Выбрано: %@" = "Selected: %@";
+"Выбрать %@" = "Select %@";
+"Высокая" = "High";
+"Высокое" = "Serious";
+"Вид" = "View";
+"ГБ" = "GB";
+"Графика" = "Graphics";
+"Графика: %@" = "Graphics: %@";
+"Графический процессор" = "Graphics processor";
+"Графический процессор и доступные показатели его работы." = "The graphics processor and its available performance readings.";
+"Данные загрузки" = "Load readings";
+"Данные приложения" = "Application data";
+"Дата: %@" = "Date: %@";
+"Датчик %@" = "Sensor %@";
+"Датчики SMC недоступны" = "SMC sensors unavailable";
+"Доступ к датчикам" = "Sensor access";
+"Доступно" = "Available";
+"Доступны · IOKit" = "Available · IOKit";
+"Доступных файлов не найдено" = "No accessible files found";
+"Журналы" = "Logs";
+"ЗАГРУЗКА" = "LOAD";
+"ЗАГРУЗКА GPU" = "GPU LOAD";
+"ЗАНЯТО" = "USED";
+"ЗАРЯД" = "CHARGE";
+"Завершить MacInfo" = "Quit MacInfo";
+"Загрузка" = "Download";
+"Загрузка GPU читается из статистики IOAccelerator. Доступность зависит от модели Mac и версии macOS. На системах с несколькими GPU здесь показана наибольшая из доступных загрузок." = "GPU load comes from IOAccelerator statistics. Availability depends on the Mac and macOS version. For multiple GPUs, the highest available load is shown.";
+"Загрузка каждого ядра и приложения, использующие процессор." = "Per-core load and applications using the processor.";
+"Загрузка по ядрам" = "Per-core load";
+"Занятое пространство и информация о подключённых томах." = "Space usage and information about mounted volumes.";
+"Зарезервировано" = "Wired";
+"Заряжается" = "Charging";
+"Здоровье аккумулятора рассчитано по полной и проектной ёмкости из IOKit. Оно может немного отличаться от оценки macOS. Положительный ток означает заряд, отрицательный — разряд." = "Battery health is calculated from full and design capacities reported by IOKit and may differ slightly from macOS. Positive current means charging; negative current means discharging.";
+"Значение" = "Value";
+"Информация о команде освобождения блоков твердотельного накопителя." = "Information about releasing unused blocks on solid-state drives.";
+"Использование памяти" = "Memory usage";
+"Использование физической памяти, сжатие и файл подкачки." = "Physical memory usage, compression, and swap.";
+"Используется" = "Used";
+"История последних %@ измерений" = "History: %@ recent samples";
+"Источник питания: %@" = "Power source: %@";
+"КБ" = "KB";
+"Каждую секунду" = "Every second";
+"Каждые 10 секунд" = "Every 10 seconds";
+"Каждые 2 секунды" = "Every 2 seconds";
+"Каждые 5 секунд" = "Every 5 seconds";
+"Как в системе" = "System default";
+"Критическое" = "Critical";
+"Кэш" = "Cache";
+"Кэш файлов" = "Cached files";
+"Логических ядер" = "Logical cores";
+"МБ" = "MB";
+"Макс. %@ RPM" = "Max. %@ RPM";
+"Максимальная температура GPU" = "Highest GPU temperature";
+"Мин. %@" = "Min. %@";
+"Модель" = "Model";
+"Модель: %@ (%@)" = "Model: %@ (%@)";
+"Монитор вашего Mac · версия 0.1.0" = "Your Mac monitor · version 0.1.0";
+"Мониторинг" = "Monitoring";
+"Мощность батареи" = "Battery power";
+"Нагрузка" = "Memory pressure";
+"Нагрузка: " = "Pressure: ";
+"Нажмите «Сканировать», чтобы обновить список." = "Click Scan to refresh the list.";
+"Найдите пользовательский кэш и журналы, которые занимают место." = "Find user caches and logs taking up space.";
+"Найти приложение…" = "Find an application…";
+"Накопители" = "Storage";
+"Накопитель" = "Storage";
+"Накопитель Mac" = "Mac drive";
+"Напряжение" = "Voltage";
+"Настройки" = "Settings";
+"Настройки сети" = "Network settings";
+"Не поддерживается" = "Not supported";
+"Не предоставлен системой" = "Not provided by the system";
+"Не предоставлена системой" = "Not provided by the system";
+"Не предоставлены системой" = "Not provided by the system";
+"Недоступен" = "Unavailable";
+"Недоступна" = "Unavailable";
+"Нормальная" = "Normal";
+"Нормальное" = "Normal";
+"О MacInfo" = "About MacInfo";
+"ОБОРУДОВАНИЕ" = "HARDWARE";
+"Обзор" = "Overview";
+"Обзор системы" = "System overview";
+"Область ладоней" = "Palm rest";
+"Обновить · ⌘R" = "Refresh · ⌘R";
+"Обновить показатели" = "Refresh metrics";
+"Обновить список" = "Refresh list";
+"Обновление показателей" = "Refresh interval";
+"Обновлено в %@" = "Updated at %@";
+"Обороты вентиляторов и доступные температурные датчики вашего Mac." = "Fan speeds and available temperature sensors on your Mac.";
+"Обороты вентиляторов, управление кривой и температурные датчики вашего Mac." = "Fan speeds, curve control, and temperature sensors for your Mac.";
+"Дисплей" = "Display";
+"Дисплеи" = "Displays";
+"Мониторинг..." = "Monitoring...";
+"Очистка системы..." = "System Cleanup...";
+"Оборудование / CPU" = "Hardware / CPU";
+"Оборудование / GPU" = "Hardware / GPU";
+"Оборудование / RAM" = "Hardware / RAM";
+"Оборудование / Диски" = "Hardware / Drives";
+"Оборудование / Питание" = "Hardware / Power";
+"Оборудование / Подключения" = "Hardware / Connections";
+"Оборудование / Температура" = "Hardware / Thermals";
+"Общий размер: %@. Кэш некоторых приложений будет создан заново при следующем запуске." = "Total size: %@. Some apps will rebuild their cache on the next launch.";
+"Объекты входа macOS" = "macOS login items";
+"Объём тома" = "Volume capacity";
+"Окно" = "Window";
+"Окружающий воздух" = "Ambient air";
+"Оперативная память" = "Memory";
+"Освободите место на Mac" = "Free up space on your Mac";
+"Открыть MacInfo" = "Open MacInfo";
+"Открыть Дисковую утилиту" = "Open Disk Utility";
+"Открыть в Finder" = "Open in Finder";
+"Отправка" = "Upload";
+"Отправлено с запуска интерфейсов" = "Sent since interfaces started";
+"Отсутствует" = "Not present";
+"Оформление" = "Appearance";
+"Охлаждение" = "Cooling";
+"Охлаждением управляет macOS. Названия неизвестных датчиков отображаются вместе с исходным SMC-ключом; их расположение может различаться между моделями Mac." = "macOS manages cooling. Unknown sensors display their original SMC key; their location may vary between Mac models.";
+"Оценка оставшегося времени недоступна" = "Time estimate unavailable";
+"Очистка" = "Cleanup";
+"Обороты вентиляторов" = "Fan speeds";
+"Память" = "Memory";
+"Показатели в строке меню" = "Indicators in the menu bar";
+"Память: %@ / %@" = "Memory: %@ / %@";
+"Папки могут быть пустыми или закрытыми для чтения. macOS ограничивает доступ к некоторым данным." = "Folders may be empty or inaccessible. macOS restricts access to some data.";
+"Пауза" = "Paused";
+"Переместить %@ объектов" = "Move items to Trash (%@)";
+"Переместить %@ объектов в Корзину" = "Move to Trash (%@ items)";
+"Переместить в Корзину…" = "Move to Trash…";
+"Переместить выбранные файлы в Корзину?" = "Move the selected files to Trash?";
+"Перемещено в Корзину: %@." = "Moved to Trash: %@.";
+"Перемещено в Корзину: %@. Место освободится после очистки Корзины." = "Moved to Trash: %@. Space is reclaimed after emptying Trash.";
+"Питание" = "Power";
+"Питание от сети" = "AC power";
+"По CPU" = "CPU";
+"По конфигурации" = "As configured";
+"По памяти" = "Memory";
+"Повышенная" = "Elevated";
+"Повышенная\nтепловая нагрузка" = "Elevated\nthermal load";
+"Поддержать разработку" = "Support development";
+"Поддерживается" = "Supported";
+"Поддержка TRIM" = "TRIM support";
+"Поддержка TRIM не обнаружена" = "TRIM support not detected";
+"Подкачка выделена" = "Swap allocated";
+"Подкачка занята" = "Swap used";
+"Подключение к системе…" = "Connecting to the system…";
+"Поиск датчика…" = "Find a sensor…";
+"Показана сумма счётчиков активных интерфейсов Ethernet, Wi-Fi и сотовых модемов. Виртуальные VPN-интерфейсы исключены, чтобы не считать трафик дважды. Это скорость текущего трафика, а не тест скорости интернета." = "Totals cover active Ethernet, Wi-Fi, and cellular interfaces. Virtual VPN interfaces are excluded to avoid counting twice. This measures current traffic, not your internet connection speed.";
+"Показать в Finder" = "Reveal in Finder";
+"Показать конфигурацию в Finder" = "Reveal configuration in Finder";
+"Показывать CPU в строке меню" = "Show CPU in the menu bar";
+"Полная ёмкость" = "Full charge capacity";
+"Получение списка процессов…" = "Reading processes…";
+"Пользователь" = "User";
+"Пользовательские агенты" = "User agents";
+"Правка" = "Edit";
+"При загрузке" = "At startup";
+"Приложение" = "Application";
+"Приложения" = "Applications";
+"Приложения не найдены" = "No applications found";
+"Принято с запуска интерфейсов" = "Received since interfaces started";
+"Приостановить или продолжить мониторинг" = "Pause or resume monitoring";
+"Приостановить мониторинг" = "Pause monitoring";
+"Проверен" = "Verified";
+"Проверяются только ~/Library/Caches и ~/Library/Logs. Закройте соответствующие приложения перед очисткой. Доступные размеры могут быть неполными и отмечаются символом ≥. Файлы останутся в Корзине до её очистки." = "Only ~/Library/Caches and ~/Library/Logs are scanned. Quit related apps before cleanup. Partial sizes are marked ≥. Files stay in Trash until you empty it.";
+"Продолжить мониторинг" = "Resume monitoring";
+"Проектная ёмкость" = "Design capacity";
+"Производительные ядра" = "Performance cores";
+"Просмотрите файлы и выберите, что переместить в Корзину." = "Review files and choose what to move to Trash.";
+"Процесс может использовать более 100% CPU, если работает на нескольких ядрах. Список обновляется каждые четыре измерения." = "A process can exceed 100% CPU when using multiple cores. The list refreshes every four samples.";
+"Процессор" = "Processor";
+"Процессор: %@" = "Processor: %@";
+"Процессы по использованию памяти" = "Processes by memory usage";
+"Работа от батареи" = "On battery";
+"Распределение" = "Breakdown";
+"Результат операции" = "Operation result";
+"Результат очистки" = "Cleanup result";
+"Светлая" = "Light";
+"Свободно" = "Free";
+"Связанные файлы" = "Related files";
+"Связанные файлы определяются по точному идентификатору приложения. Общие папки разработчика и неизвестные остатки не включаются. Размер с символом ≥ подсчитан частично. Удаление выполняется только после выбора и подтверждения." = "Related files use the exact app identifier. Shared developer folders and unknown leftovers are excluded. ≥ marks a partial size. Removal requires selection and confirmation.";
+"Сеть" = "Network";
+"Сжатая память" = "Compressed memory";
+"Сжато" = "Compressed";
+"Сила тока" = "Current";
+"Система" = "System";
+"Система не предоставила статус TRIM" = "TRIM status not provided by the system";
+"Система не предоставляет загрузку GPU" = "GPU load is not provided by the system";
+"Система: %@" = "System: %@";
+"Системная" = "System";
+"Сканирование…" = "Scanning…";
+"Сканировать" = "Scan";
+"Сканировать снова" = "Scan again";
+"Скорость передачи данных через активные сетевые интерфейсы." = "Transfer rates across active network interfaces.";
+"Сначала завершите приложение, чтобы переместить его файлы в Корзину." = "Quit the application before moving its files to Trash.";
+"Собираем историю…" = "Collecting history…";
+"Создано behruzinho" = "Created by behruzinho";
+"Сортировка" = "Sort by";
+"Состояние" = "Saved state";
+"Состояние аккумулятора" = "Battery health";
+"Состояние батареи: %@" = "Battery health: %@";
+"Спасибо behruzinho за идею и создание MacInfo." = "Thanks to behruzinho for the idea and creation of MacInfo.";
+"Список показывает найденные plist-конфигурации, а не фактическое состояние запущенных служб. Управлять разрешёнными объектами входа можно в настройках macOS." = "This list shows discovered plist configurations, not the live state of services. Manage permitted login items in macOS Settings.";
+"Справа появятся его файлы и настройки." = "Its files and settings will appear on the right.";
+"Справка" = "Reference";
+"Страница поддержки пока не подключена." = "The support page is not connected yet.";
+"Считаем размеры приложений…" = "Calculating application sizes…";
+"ТБ" = "TB";
+"Текущая ёмкость" = "Current capacity";
+"Текущий заряд" = "Current charge";
+"Тема" = "Theme";
+"Температура" = "Temperature";
+"Температура CPU" = "CPU temperature";
+"Температура батареи · IOKit" = "Battery temperature · IOKit";
+"Температура датчиков CPU" = "CPU sensor average";
+"Температурные датчики" = "Temperature sensors";
+"Температурный режим\nв норме" = "Thermal state\nnormal";
+"Температуры:" = "Temperatures:";
+"Тепловое состояние" = "Thermal state";
+"Тепловое состояние macOS" = "macOS thermal state";
+"Тома APFS могут совместно использовать один контейнер. Свободное место показано без учёта пространства, которое macOS может дополнительно освободить из кэша и снимков." = "APFS volumes can share a container. Free space excludes additional space macOS may reclaim from caches and snapshots.";
+"Тёмная" = "Dark";
+"УТИЛИТЫ" = "UTILITIES";
+"Угостить чашкой кофе" = "Buy me a coffee";
+"Удаление приложений" = "Uninstaller";
+"Умеренное" = "Fair";
+"Управление охлаждением: macOS" = "Cooling managed by macOS";
+"Уровень заряда, состояние аккумулятора и параметры питания." = "Charge level, battery health, and power readings.";
+"Установленные приложения и связанные файлы в вашей библиотеке." = "Installed applications and related files in your Library.";
+"Утилиты / SSD" = "Utilities / SSD";
+"Утилиты / Оптимизация" = "Utilities / Optimization";
+"Утилиты / Приложения" = "Utilities / Applications";
+"Утилиты / Пространство" = "Utilities / Space";
+"Файл подкачки" = "Swap";
+"Физическая память" = "Physical memory";
+"Фоновые службы" = "Background services";
+"Характеристики" = "Specifications";
+"Циклы зарядки" = "Charge cycles";
+"Циклы: %@" = "Cycles: %@";
+"Читаем конфигурации запуска…" = "Reading startup configurations…";
+"Чтение накопителей…" = "Reading storage…";
+"Экспортировать отчёт" = "Export report";
+"Экспортировать отчёт…" = "Export report…";
+"Электрические параметры" = "Electrical readings";
+"Энергоэффективные ядра" = "Efficiency cores";
+"Этот Mac или текущая среда не предоставляют температурные значения через AppleSMC. Загрузка CPU, память и батарея продолжают отслеживаться." = "This Mac or environment does not provide AppleSMC temperatures. CPU, memory, and battery monitoring remain available.";
+"Ядра GPU" = "GPU cores";
+"Ядра: %@" = "Cores: %@";
+"Ядро %@" = "Core %@";
+"Язык и оформление" = "Language and appearance";
+"Язык приложения" = "App language";
+"адаптер" = "power adapter";
+"аккумулятор" = "battery";
+"до полного заряда" = "until fully charged";
+"до разряда" = "remaining";
+"из %@" = "of %@";
+"найдено в доступных папках кэша и журналов" = "found in accessible cache and log folders";
+"оборотов в минуту" = "revolutions per minute";
+"от проектной ёмкости" = "of design capacity";
+
+"Контейнеры" = "Containers";
+
+"Скрипты приложений" = "Application scripts";
+
+"Архивы Xcode" = "Xcode archives";
+
+"Поддержка устройств" = "Device support";
+
+"Симуляторы" = "Simulators";
+
+"Загрузки" = "Downloads";
+
+"Крупные файлы" = "Large files";
+
+"Образы дисков" = "Disk images";
+
+"Установщики" = "Installer packages";
+
+"Вложения почты" = "Mail downloads";
+
+"Системные журналы" = "System logs";
+
+"Частично" = "Partially selected";
+
+"Не выбрано" = "Not selected";
+
+"Только просмотр" = "View only";
+
+"Отмена" = "Cancel";
+
+"Выберите категорию" = "Choose a category";
+
+"Кэш, данные разработчика, загрузки и другие категории для просмотра." = "Review caches, developer data, downloads and other categories.";
+
+"Здесь могут быть личные файлы и архивы сборок. Они не являются мусором: выбирайте только ненужные объекты." = "These may be personal files and build archives. Select only items you no longer need.";
+
+"Размеры с ≥ неполные, в том числе при ограничениях доступа macOS. Крупные файлы от 500 МБ ищутся в Загрузках. Симуляторы и системные журналы доступны только для просмотра. Закройте Xcode и соответствующие приложения перед очисткой." = "Sizes marked ≥ are incomplete, including when macOS restricts access. Large files of 500 MB or more are found in Downloads. Simulators and system logs are view only. Close Xcode and related apps before cleaning.";
+
+"Общий размер: %@. Выбранные данные и настройки также будут перемещены в Корзину." = "Total size: %@. Selected data and settings will also be moved to the Trash.";
+
+"Плата" = "Logic board";
+
+"Корпус" = "Enclosure";
+
+"Об этом Mac" = "About this Mac";
+
+"Имя компьютера" = "Computer name";
+
+"Идентификатор модели" = "Model identifier";
+
+"Серийный номер" = "Serial number";
+
+"Показать номер" = "Reveal number";
+
+"Скрыть номер" = "Hide number";
+
+"Серийные номера скрыты и не включаются в экспорт отчёта." = "Serial numbers are hidden and excluded from exported reports.";
+
+"Информация о батарее" = "Battery information";
+
+"Производитель" = "Manufacturer";
+
+"Дата производства" = "Manufacture date";
+
+"Проектное число циклов" = "Design cycle count";
+
+"Число ячеек" = "Cell count";
+
+"Архитектура памяти" = "Memory architecture";
+
+"Единая память" = "Unified memory";
+
+"Выделенная память" = "Dedicated memory";
+
+"Общая память Mac" = "Total Mac memory";
+
+"Рекомендуемый бюджет Metal" = "Recommended Metal budget";
+
+"Семейства Metal" = "Metal families";
+
+"На Apple Silicon CPU и GPU используют общую память. Бюджет Metal — рекомендация для приложения, а не объём выделенной VRAM или её текущая загрузка." = "On Apple Silicon, CPU and GPU share memory. The Metal budget is a per-app recommendation, not dedicated VRAM capacity or current usage.";
+
+"Физические диски, APFS, состояние и производительность." = "Physical drives, APFS, health and performance.";
+
+"Раздел" = "Section";
+
+"Информация" = "Information";
+
+"Статистика" = "Statistics";
+
+"Тест скорости" = "Speed test";
+
+"Подключённые тома" = "Mounted volumes";
+
+"Интерфейс" = "Interface";
+
+"Расположение" = "Location";
+
+"Встроенный" = "Internal";
+
+"Внешний" = "External";
+
+"Тип" = "Type";
+
+"Размер блока" = "Block size";
+
+"Съёмный" = "Removable";
+
+"Запись разрешена" = "Writable";
+
+"Разделы и контейнеры APFS" = "Partitions and APFS containers";
+
+"Том APFS" = "APFS volume";
+
+"Контейнер APFS" = "APFS container";
+
+"Размер тома APFS — занятые данные; размер контейнера — общая ёмкость. Эти значения не складываются." = "APFS volume size is data in use; container size is shared capacity. These values are not additive.";
+
+"Состояние накопителя" = "Drive health";
+
+"Оценка оставшегося ресурса" = "Estimated remaining endurance";
+
+"Проверка SMART" = "SMART check";
+
+"Пройдена" = "Passed";
+
+"Есть предупреждения" = "Warnings reported";
+
+"Источник: установленный smartctl. Ресурс рассчитан как 100 − Percentage Used и не является гарантией срока службы." = "Source: installed smartctl. Endurance is estimated as 100 − Percentage Used and does not guarantee drive lifetime.";
+
+"Подробные NVMe SMART доступны через установленный smartctl при разрешённом чтении устройства. Встроенный источник macOS сообщает только общий статус. Отсутствующие значения не заменяются нулями." = "Detailed NVMe SMART requires installed smartctl and permission to read the device. The built-in macOS source provides overall status only. Missing values are not replaced with zeros.";
+
+"Ввод-вывод" = "Input/output";
+
+"Прочитано с подключения" = "Read since connection";
+
+"Записано с подключения" = "Written since connection";
+
+"Счётчики IOBlockStorageDriver относятся к текущему подключению устройства, а не ко всему сроку службы SSD." = "IOBlockStorageDriver counters cover the current device connection, not the entire SSD lifetime.";
+
+"Тестируется диск выбранной папки. Записывается и читается один временный файл; кэш файлов отключён. Файл удаляется после завершения или отмены." = "Tests the drive containing the chosen folder. One temporary file is written and read with file caching disabled, then removed on completion or cancellation.";
+
+"Выбрать папку…" = "Choose folder…";
+
+"Размер теста" = "Test size";
+
+"Начать тест" = "Start test";
+
+"Тест отменён. Временный файл удалён." = "Test cancelled. Temporary file removed.";
+
+"Тест уже выполняется" = "A test is already running";
+
+"Размер теста должен быть от 4 до 1024 МБ" = "Test size must be between 4 and 1024 MB";
+
+"Выберите доступную папку на нужном диске" = "Choose an accessible folder on the target drive";
+
+"Недостаточно свободного места для временного файла" = "Not enough free space for the temporary file";
+
+"Критическое предупреждение" = "Critical warning";
+
+"Доступный резерв" = "Available spare";
+
+"Израсходованный ресурс" = "Percentage used";
+
+"Прочитано за срок службы" = "Lifetime data read";
+
+"Записано за срок службы" = "Lifetime data written";
+
+"Команды чтения" = "Host read commands";
+
+"Команды записи" = "Host write commands";
+
+"Время занятости контроллера" = "Controller busy time";
+
+"Включения" = "Power cycles";
+
+"Часы работы" = "Power-on hours";
+
+"Небезопасные отключения" = "Unsafe shutdowns";
+
+"Ошибки целостности данных" = "Media and data integrity errors";
+
+"Записи журнала ошибок" = "Error log entries";
+
+"Настройте живые панели и показатель в строке меню." = "Customize live panels and the menu bar metric.";
+
+"Единая колонка" = "Single column";
+
+"Настроить панели" = "Configure panels";
+
+"Показывать строку меню" = "Show menu bar item";
+
+"Переместить выше" = "Move up";
+
+"Переместить ниже" = "Move down";
+
+"Восстановить панели" = "Reset panels";
+
+"Выберите панели в настройках выше." = "Choose panels in the settings above.";
+
+"Показатель в меню" = "Menu bar metric";
+
+"Загрузка сети" = "Network download";
+
+"Обратная связь" = "Feedback";
+
+"Объекты входа" = "Login items";
+
+"Запускать MacSInfo при входе" = "Launch MacInfo at login";
+
+"Разрешите автозапуск MacInfo в настройках macOS." = "Allow MacInfo at login in macOS Settings.";
+
+"Сторонние объекты входа управляются в настройках macOS." = "Manage other apps’ login items in macOS Settings.";
+
+"Состояние launchd" = "launchd status";
+
+"Разрешён запуск" = "Launch allowed";
+
+"Запуск отключён" = "Launch disabled";
+
+"Загружен" = "Loaded";
+
+"Не загружен" = "Not loaded";
+
+"Состояние процесса недоступно" = "Process state unavailable";
+
+"Переключатели пользовательских агентов изменяют разрешение launchd для будущих запусков. Уже загруженный процесс не останавливается. Системные агенты и службы доступны только для просмотра." = "User agent switches change launchd permission for future launches. An already loaded process is not stopped. System agents and daemons are view only.";
+
+"Разрешить запуск агента?" = "Allow this agent to launch?";
+
+"Отключить запуск агента?" = "Disable this agent’s launch?";
+
+"Разрешить запуск" = "Allow launch";
+
+"Отключить запуск" = "Disable launch";
+
+"macOS не разрешила изменить состояние агента." = "macOS did not allow changing the agent’s state.";
+
+"Недоступные папки: %@" = "Inaccessible folders: %@";
+
+"Чип" = "Chip";
+
+"Загрузочный диск" = "Startup disk";
+
+"Давление памяти" = "Memory pressure";
+
+"Чтение" = "Read";
+
+"Запись" = "Write";
+
+"Да" = "Yes";
+
+"Нет" = "No";

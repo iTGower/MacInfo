@@ -1,0 +1,80 @@
+//
+//  WidgetSnapshot.swift
+//  MacInfo
+//
+//  Created by iTGemini on 28.11.2026.
+//
+
+import Foundation
+import AppKit
+
+public struct WidgetSnapshot: Codable, Sendable {
+    public let updatedAt: Date
+    public let cpuUsage: Double?
+    public let memoryPercentage: Double?
+    public let memoryUsedText: String
+    public let memoryTotalText: String
+    public let gpuUsage: Double?
+    public let cpuTemperature: Double?
+    public let diskPercentage: Double?
+    public let diskFreeText: String
+    public let networkDownloadText: String
+    public let networkUploadText: String
+    public let fanSpeed: Int?
+    public let batteryPercentage: Double?
+    public let batteryPresent: Bool
+
+    public static let suiteName = "group.MacInfo.shared"
+    public static let storageKey = "latestWidgetSnapshot"
+    private static let pasteboardName = NSPasteboard.Name("com.opusiT.MacInfo.widgetSnapshot")
+    private static let pasteboardType = NSPasteboard.PasteboardType("com.opusiT.MacInfo.json")
+
+    private static var sharedFileURL: URL {
+        return URL(fileURLWithPath: "/Users/Shared/MacInfoWidgetSnapshot.json")
+    }
+
+    public func save() {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        // 1. Именованный NSPasteboard (не трогает обычный буфер Cmd+C/Cmd+V, но свободно проходит сквозь App Sandbox)
+        let pb = NSPasteboard(name: Self.pasteboardName)
+        pb.clearContents()
+        pb.setData(data, forType: Self.pasteboardType)
+
+        // 2. Файл в /Users/Shared
+        try? data.write(to: Self.sharedFileURL, options: .atomic)
+    }
+
+    public static func load() -> WidgetSnapshot? {
+        // 1. Читаем из именованного NSPasteboard (работает в App Sandbox при локальной подписи)
+        let pb = NSPasteboard(name: pasteboardName)
+        if let data = pb.data(forType: pasteboardType),
+           let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: data) {
+            return snapshot
+        }
+
+        // 2. Пробуем файл в /Users/Shared
+        if let data = try? Data(contentsOf: sharedFileURL),
+           let snapshot = try? JSONDecoder().decode(WidgetSnapshot.self, from: data) {
+            return snapshot
+        }
+
+        return nil
+    }
+
+    public static let placeholder = WidgetSnapshot(
+        updatedAt: .now,
+        cpuUsage: 12,
+        memoryPercentage: 64,
+        memoryUsedText: "10,2 ГБ",
+        memoryTotalText: "16 ГБ",
+        gpuUsage: 8,
+        cpuTemperature: 44,
+        diskPercentage: 40,
+        diskFreeText: "148 ГБ",
+        networkDownloadText: "2,4 МБ/с",
+        networkUploadText: "0,3 МБ/с",
+        fanSpeed: 1000,
+        batteryPercentage: 85,
+        batteryPresent: false
+    )
+}

@@ -1,0 +1,582 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 90;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		018EA335542C4F98F7BDA9E1 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 206A190E634A9885F084CF17 /* IOKit.framework */; };
+		14C7E32F997308FC8C54CCD2 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8B9DA0428B004CD8E3EE0AE1 /* CoreFoundation.framework */; };
+		A311FB4130BAD844009F0B03 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A311FB4030BAD843009F0B03 /* WidgetKit.framework */; };
+		A311FB4330BAD844009F0B03 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A311FB4230BAD844009F0B03 /* SwiftUI.framework */; };
+		A311FB5030BAD844009F0B03 /* MacInfoWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A311FB3F30BAD843009F0B03 /* MacInfoWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A36A181A30BB5E7500995E8E /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 206A190E634A9885F084CF17 /* IOKit.framework */; };
+		A36A181E30BB61D300995E8E /* com.opusiT.MacInfo.FanHelper in CopyFiles */ = {isa = PBXBuildFile; fileRef = A36A180A30BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		A379251230BC1D35002AA5B4 /* build.sh in Resources */ = {isa = PBXBuildFile; fileRef = A379251130BC1D2D002AA5B4 /* build.sh */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A311FB4E30BAD844009F0B03 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FFC21FE9F787BE5F02E6DD47 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A311FB3E30BAD843009F0B03;
+			remoteInfo = MacInfoWidgetsExtension;
+		};
+		A36A181B30BB617F00995E8E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FFC21FE9F787BE5F02E6DD47 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A36A180930BB57C100995E8E;
+			remoteInfo = com.opusiT.MacInfo.FanHelper;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A311FB5130BAD844009F0B03 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolder = PlugIns;
+			files = (
+				A311FB5030BAD844009F0B03 /* MacInfoWidgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+		};
+		A36A181D30BB61A200995E8E /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = Contents/Library/LaunchServices;
+			dstSubfolder = Wrapper;
+			files = (
+				A36A181E30BB61D300995E8E /* com.opusiT.MacInfo.FanHelper in CopyFiles */,
+			);
+		};
+		A36A182130BB62DE00995E8E /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = Contents/Library/LaunchDaemons;
+			dstSubfolder = Wrapper;
+			files = (
+			);
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		000000000000000000000120 /* MacInfo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacInfo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		206A190E634A9885F084CF17 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
+		8B9DA0428B004CD8E3EE0AE1 /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
+		A311FB3F30BAD843009F0B03 /* MacInfoWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MacInfoWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A311FB4030BAD843009F0B03 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		A311FB4230BAD844009F0B03 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		A311FB5B30BAE35E009F0B03 /* MacInfoWidgetsExtensionRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacInfoWidgetsExtensionRelease.entitlements; sourceTree = "<group>"; };
+		A36A180A30BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = com.opusiT.MacInfo.FanHelper; sourceTree = BUILT_PRODUCTS_DIR; };
+		A379251130BC1D2D002AA5B4 /* build.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = build.sh; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A311FB5430BAD844009F0B03 /* Exceptions for "MacInfoWidgets" folder in "MacInfoWidgetsExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			platformFiltersByRelativePath = {
+				MacInfoWidgets.swift = (macos, );
+			};
+			target = A311FB3E30BAD843009F0B03 /* MacInfoWidgetsExtension */;
+		};
+		A311FB5A30BADD86009F0B03 /* Exceptions for "MacInfo" folder in "MacInfoWidgetsExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Sources/MacInfo/Support/WidgetSnapshot.swift,
+			);
+			target = A311FB3E30BAD843009F0B03 /* MacInfoWidgetsExtension */;
+		};
+		DFF4F0A650436929D68CA9E5 /* Exceptions for "MacInfo" folder in "MacInfo" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Tests/MacInfoCoreTests/LocalizationTests.swift,
+				Tests/MacInfoCoreTests/MonitorStartupTests.swift,
+				Tests/MacInfoCoreTests/StorageTests.swift,
+				Tests/MacInfoCoreTests/TelemetryTests.swift,
+				Tests/MacInfoCoreTests/UtilityTests.swift,
+			);
+			target = 000000000000000100000000 /* MacInfo */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+		A36A182330BB62F100995E8E /* Exceptions for "com.opusiT.MacInfo.FanHelper" folder in "Copy Files" phase from "MacInfo" target */ = {
+			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
+			buildPhase = A36A182130BB62DE00995E8E /* CopyFiles */;
+			membershipExceptions = (
+				com.opusiT.MacInfo.FanHelper.plist,
+			);
+		};
+/* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A311FB4430BAD844009F0B03 /* MacInfoWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A311FB5430BAD844009F0B03 /* Exceptions for "MacInfoWidgets" folder in "MacInfoWidgetsExtension" target */,
+			);
+			path = MacInfoWidgets;
+			sourceTree = "<group>";
+		};
+		A36A180B30BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A36A182330BB62F100995E8E /* Exceptions for "com.opusiT.MacInfo.FanHelper" folder in "Copy Files" phase from "MacInfo" target */,
+			);
+			path = com.opusiT.MacInfo.FanHelper;
+			sourceTree = "<group>";
+		};
+		E1AFB7426F63DA792DB2C3B3 /* MacInfo */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				DFF4F0A650436929D68CA9E5 /* Exceptions for "MacInfo" folder in "MacInfo" target */,
+				A311FB5A30BADD86009F0B03 /* Exceptions for "MacInfo" folder in "MacInfoWidgetsExtension" target */,
+			);
+			path = MacInfo;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A311FB3C30BAD843009F0B03 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				A311FB4330BAD844009F0B03 /* SwiftUI.framework in Frameworks */,
+				A311FB4130BAD844009F0B03 /* WidgetKit.framework in Frameworks */,
+			);
+		};
+		A36A180730BB57C100995E8E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				A36A181A30BB5E7500995E8E /* IOKit.framework in Frameworks */,
+			);
+		};
+		C6AEEF6731EE32E13A821863 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				14C7E32F997308FC8C54CCD2 /* CoreFoundation.framework in Frameworks */,
+				018EA335542C4F98F7BDA9E1 /* IOKit.framework in Frameworks */,
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		20AD685DBE3D8F8FABB15BA5 = {
+			isa = PBXGroup;
+			children = (
+				A379251130BC1D2D002AA5B4 /* build.sh */,
+				A311FB5B30BAE35E009F0B03 /* MacInfoWidgetsExtensionRelease.entitlements */,
+				E1AFB7426F63DA792DB2C3B3 /* MacInfo */,
+				A311FB4430BAD844009F0B03 /* MacInfoWidgets */,
+				A36A180B30BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */,
+				8313AD36C4FF6F5785BD2BE7 /* Frameworks */,
+				E8C41BA284E6E87012F19370 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		8313AD36C4FF6F5785BD2BE7 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				8B9DA0428B004CD8E3EE0AE1 /* CoreFoundation.framework */,
+				206A190E634A9885F084CF17 /* IOKit.framework */,
+				A311FB4030BAD843009F0B03 /* WidgetKit.framework */,
+				A311FB4230BAD844009F0B03 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		E8C41BA284E6E87012F19370 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000120 /* MacInfo.app */,
+				A311FB3F30BAD843009F0B03 /* MacInfoWidgetsExtension.appex */,
+				A36A180A30BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		000000000000000100000000 /* MacInfo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9A6BC90FA44F0FAEDBA8A6BB /* Build configuration list for PBXNativeTarget "MacInfo" */;
+			buildPhases = (
+				BBF86DE5AEB37D4F7F2A3266 /* Sources */,
+				C6AEEF6731EE32E13A821863 /* Frameworks */,
+				83FE0CEB089BF9F86EB619ED /* Resources */,
+				A311FB5130BAD844009F0B03 /* Embed Foundation Extensions */,
+				A36A181D30BB61A200995E8E /* CopyFiles */,
+				A36A182130BB62DE00995E8E /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A36A181C30BB617F00995E8E /* PBXTargetDependency */,
+				A311FB4F30BAD844009F0B03 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E1AFB7426F63DA792DB2C3B3 /* MacInfo */,
+			);
+			name = MacInfo;
+			productName = MacInfo;
+			productReference = 000000000000000000000120 /* MacInfo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A311FB3E30BAD843009F0B03 /* MacInfoWidgetsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A311FB5330BAD844009F0B03 /* Build configuration list for PBXNativeTarget "MacInfoWidgetsExtension" */;
+			buildPhases = (
+				A311FB3B30BAD843009F0B03 /* Sources */,
+				A311FB3C30BAD843009F0B03 /* Frameworks */,
+				A311FB3D30BAD843009F0B03 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				A311FB4430BAD844009F0B03 /* MacInfoWidgets */,
+			);
+			name = MacInfoWidgetsExtension;
+			productName = MacInfoWidgetsExtension;
+			productReference = A311FB3F30BAD843009F0B03 /* MacInfoWidgetsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A36A180930BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A36A180E30BB57C100995E8E /* Build configuration list for PBXNativeTarget "com.opusiT.MacInfo.FanHelper" */;
+			buildPhases = (
+				A36A180630BB57C100995E8E /* Sources */,
+				A36A180730BB57C100995E8E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				A36A180B30BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */,
+			);
+			name = com.opusiT.MacInfo.FanHelper;
+			productName = com.opusiT.MacInfo.FanHelper;
+			productReference = A36A180A30BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */;
+			productType = "com.apple.product-type.tool";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		FFC21FE9F787BE5F02E6DD47 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					A311FB3E30BAD843009F0B03 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					A36A180930BB57C100995E8E = {
+						CreatedOnToolsVersion = 27.2;
+						LastSwiftMigration = 2720;
+					};
+				};
+			};
+			buildConfigurationList = B8367EEDBB2E46BF8368DEE6 /* Build configuration list for PBXProject "MacInfo" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				de,
+				en,
+				es,
+				ru,
+				"zh-Hans",
+			);
+			mainGroup = 20AD685DBE3D8F8FABB15BA5;
+			preferredProjectObjectVersion = 90;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				000000000000000100000000 /* MacInfo */,
+				A311FB3E30BAD843009F0B03 /* MacInfoWidgetsExtension */,
+				A36A180930BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		83FE0CEB089BF9F86EB619ED /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+				A379251230BC1D35002AA5B4 /* build.sh in Resources */,
+			);
+		};
+		A311FB3D30BAD843009F0B03 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A311FB3B30BAD843009F0B03 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		A36A180630BB57C100995E8E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		BBF86DE5AEB37D4F7F2A3266 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A311FB4F30BAD844009F0B03 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A311FB3E30BAD843009F0B03 /* MacInfoWidgetsExtension */;
+			targetProxy = A311FB4E30BAD844009F0B03 /* PBXContainerItemProxy */;
+		};
+		A36A181C30BB617F00995E8E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A36A180930BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */;
+			targetProxy = A36A181B30BB617F00995E8E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		84DA469A730D62CE97F5858B /* Release configuration for PBXNativeTarget "MacInfo" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				AUTOMATION_APPLE_EVENTS = NO;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 009;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
+				ENABLE_RESOURCE_ACCESS_CAMERA = NO;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = NO;
+				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
+				ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY = NO;
+				EXCLUDED_SOURCE_FILE_NAMES = "*Tests.swift";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = MacInfo;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = com.opusiT.MacInfo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				REGISTER_APP_GROUPS = YES;
+				RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES = NO;
+				RUNTIME_EXCEPTION_ALLOW_JIT = NO;
+				RUNTIME_EXCEPTION_ALLOW_UNSIGNED_EXECUTABLE_MEMORY = NO;
+				RUNTIME_EXCEPTION_DEBUGGING_TOOL = NO;
+				RUNTIME_EXCEPTION_DISABLE_EXECUTABLE_PAGE_PROTECTION = NO;
+				RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION = NO;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/MacInfo/Sources/TelemetryBridge/include/MacInfo-Bridging-Header.h";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		9275E26A070B2BD7011B38BA /* Release configuration for PBXProject "MacInfo" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = ZWLKUL65UH;
+				DRIVERKIT_DEPLOYMENT_TARGET = 26.4;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PROJECT_UNIQUE_VALUE = F3CCHVQB;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OBJC_BRIDGING_HEADER = "$(SRCROOT)/com.opusiT.MacInfo.FanHelper/Bridge.h";
+			};
+			name = Release;
+		};
+		A311FB5230BAD844009F0B03 /* Release configuration for PBXNativeTarget "MacInfoWidgetsExtension" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				AUTOMATION_APPLE_EVENTS = NO;
+				CODE_SIGN_ENTITLEMENTS = MacInfoWidgetsExtensionRelease.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 009;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = NO;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = NO;
+				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = NO;
+				ENABLE_RESOURCE_ACCESS_BLUETOOTH = NO;
+				ENABLE_RESOURCE_ACCESS_CALENDARS = NO;
+				ENABLE_RESOURCE_ACCESS_CAMERA = NO;
+				ENABLE_RESOURCE_ACCESS_CONTACTS = NO;
+				ENABLE_RESOURCE_ACCESS_LOCATION = NO;
+				ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY = NO;
+				ENABLE_RESOURCE_ACCESS_PRINTING = NO;
+				ENABLE_RESOURCE_ACCESS_USB = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MacInfoWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = MacInfoWidgets;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 1.0.9;
+				PRODUCT_BUNDLE_IDENTIFIER = com.opusiT.MacInfo.MacInfoWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES = NO;
+				RUNTIME_EXCEPTION_ALLOW_JIT = NO;
+				RUNTIME_EXCEPTION_ALLOW_UNSIGNED_EXECUTABLE_MEMORY = NO;
+				RUNTIME_EXCEPTION_DEBUGGING_TOOL = NO;
+				RUNTIME_EXCEPTION_DISABLE_EXECUTABLE_PAGE_PROTECTION = NO;
+				RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION = NO;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A36A180F30BB57C100995E8E /* Release configuration for PBXNativeTarget "com.opusiT.MacInfo.FanHelper" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				PRODUCT_BUNDLE_IDENTIFIER = com.opusiT.MacInfo.FanHelper;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		9A6BC90FA44F0FAEDBA8A6BB /* Build configuration list for PBXNativeTarget "MacInfo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				84DA469A730D62CE97F5858B /* Release configuration for PBXNativeTarget "MacInfo" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		A311FB5330BAD844009F0B03 /* Build configuration list for PBXNativeTarget "MacInfoWidgetsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A311FB5230BAD844009F0B03 /* Release configuration for PBXNativeTarget "MacInfoWidgetsExtension" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		A36A180E30BB57C100995E8E /* Build configuration list for PBXNativeTarget "com.opusiT.MacInfo.FanHelper" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A36A180F30BB57C100995E8E /* Release configuration for PBXNativeTarget "com.opusiT.MacInfo.FanHelper" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		B8367EEDBB2E46BF8368DEE6 /* Build configuration list for PBXProject "MacInfo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9275E26A070B2BD7011B38BA /* Release configuration for PBXProject "MacInfo" */,
+			);
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = FFC21FE9F787BE5F02E6DD47 /* Project object */;
+}

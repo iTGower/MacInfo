@@ -1,0 +1,371 @@
+import SwiftUI
+import AppKit
+import ServiceManagement
+
+struct SettingsView: View {
+    @EnvironmentObject private var monitor: MonitorStore
+    @AppStorage("appearance") private var appearance = "dark"
+    @AppStorage("language") private var language = L10n.defaultLanguage
+    @AppStorage("showMenuBar") private var showMenuBar = true
+    @AppStorage("startMinimized") private var startMinimized = false
+    @AppStorage("menuMetrics") private var menuMetrics = MenuBarConfiguration.defaultEncoded
+    @State private var launchAtLogin = false
+    
+    private var appIcon: NSImage {
+        NSImage(named: "AppIcon") ?? NSApp.applicationIconImage
+    }
+    
+    private var launchAtLoginTitle: String {
+        switch L10n.resolve(language) {
+        case "ru": return "Запускать при входе в систему"
+        case "zh-Hans": return ""
+        case "es": return "Abrir al iniciar sesiуn"
+        case "de": return "Bei der Anmeldung starten"
+        default: return "Launch at login"
+        }
+    }
+    
+    private var startMinimizedTitle: String {
+        switch L10n.resolve(language) {
+        case "ru": return "Запускать свёрнутым в строку меню"
+        case "zh-Hans": return ""
+        case "es": return "Iniciar minimizado en la barra de menъs"
+        case "de": return "Minimiert in der Menьleiste starten"
+        default: return "Start minimized to menu bar"
+        }
+    }
+    
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                // Карточка с иконкой и версией
+                settingsCard {
+                    HStack(spacing: 14) {
+                        Image(nsImage: appIcon)
+                            .resizable()
+                            .interpolation(.high)
+                            .scaledToFit()
+                            .frame(width: 44, height: 44)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("MacInfo")
+                                .font(.system(size: 20, weight: .semibold))
+                            Text(L("Версия \(AppInfo.version)"))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.primary.opacity(0.45))
+                        }
+                        Spacer()
+                    }
+                }
+                
+                // Секция: Мониторинг
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L("Мониторинг"))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.primary.opacity(0.45))
+                        .padding(.leading, 8)
+                    
+                    settingsCard {
+                        VStack(spacing: 14) {
+                            HStack {
+                                Text(L("Обновление показателей"))
+                                Spacer()
+                                Picker("", selection: $monitor.interval) {
+                                    Text(L("Каждую секунду")).tag(1.0)
+                                    Text(L("Каждые 2 секунды")).tag(2.0)
+                                    Text(L("Каждые 5 секунд")).tag(5.0)
+                                    Text(L("Каждые 10 секунд")).tag(10.0)
+                                }
+                                .labelsHidden()
+                                .fixedSize()
+                            }
+                            
+                            Toggle(L("Показывать строку меню"), isOn: $showMenuBar)
+                                .onChange(of: showMenuBar) { _, isShown in
+                                    if !isShown { startMinimized = false }
+                                }
+                            
+                            MenuMetricPicker(encoded: $menuMetrics)
+                            
+                            Toggle(L("Приостановить мониторинг"), isOn: $monitor.paused)
+                            
+                            Toggle(launchAtLoginTitle, isOn: $launchAtLogin)
+                                .onChange(of: launchAtLogin) { _, enabled in
+                                    setLaunchAtLogin(enabled)
+                                }
+                            
+                            Toggle(startMinimizedTitle, isOn: $startMinimized)
+                                .disabled(!showMenuBar)
+                        }
+                        .toggleStyle(LeadingLabelSwitchStyle())
+                    }
+                }
+                
+                // Секция: Язык и оформление
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L("Язык и оформление"))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.primary.opacity(0.45))
+                        .padding(.leading, 8)
+                    
+                    settingsCard {
+                        VStack(spacing: 14) {
+                            HStack {
+                                Text(L("Язык приложения"))
+                                Spacer()
+                                Picker("", selection: $language) {
+                                    ForEach(AppLanguage.allCases) { item in
+                                        Text(item.nativeName).tag(item.rawValue)
+                                    }
+                                }
+                                .labelsHidden()
+                                .fixedSize()
+                            }
+                            
+                            HStack {
+                                Text(L("Тема"))
+                                Spacer()
+                                Picker("", selection: $appearance) {
+                                    Text(L("Тёмная")).tag("dark")
+                                    Text(L("Светлая")).tag("light")
+                                    Text(L("Системная")).tag("system")
+                                }
+                                .labelsHidden()
+                                .fixedSize()
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .scrollIndicators(.hidden)
+        .containerBackground(.ultraThinMaterial, for: .window)
+        .frame(width: 420, height: 780)
+        .background(WindowTitle(title: "\(L("Настройки")) — MacInfo"))
+        .onAppear {
+            syncLaunchAtLoginState()
+            if !showMenuBar { startMinimized = false }
+            
+            DispatchQueue.main.async {
+                for window in NSApp.windows where window.identifier?.rawValue != "main" && window.level == .normal {
+                    window.isOpaque = false
+                    window.backgroundColor = .clear
+                    window.titlebarAppearsTransparent = true
+                }
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private func settingsCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+    
+    private func syncLaunchAtLoginState() {
+        let status = SMAppService.mainApp.status
+        if status == .enabled || status == .requiresApproval {
+            launchAtLogin = true
+        } else {
+            launchAtLogin = isLoginItemPresentViaAppleScript()
+        }
+    }
+    
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        let status = SMAppService.mainApp.status
+        let isSMRegistered = (status == .enabled || status == .requiresApproval)
+        
+        do {
+            if enabled {
+                if !isSMRegistered {
+                    try SMAppService.mainApp.register()
+                }
+            } else {
+                if isSMRegistered {
+                    try SMAppService.mainApp.unregister()
+                }
+                removeLoginItemViaAppleScript()
+            }
+        } catch {
+            if enabled {
+                addLoginItemViaAppleScript()
+            } else {
+                removeLoginItemViaAppleScript()
+            }
+        }
+        syncLaunchAtLoginState()
+    }
+    
+    private func isLoginItemPresentViaAppleScript() -> Bool {
+        let script = "tell application \"System Events\" to get the name of every login item"
+        guard let appleScript = NSAppleScript(source: script) else { return false }
+        var error: NSDictionary?
+        let result = appleScript.executeAndReturnError(&error)
+        let count = result.numberOfItems
+        guard count > 0 else { return false }
+        for i in 1...count {
+            if result.atIndex(i)?.stringValue == "MacInfo" {
+                return true
+            }
+        }
+        return false
+    }
+    
+    private func addLoginItemViaAppleScript() {
+        let appPath = Bundle.main.bundleURL.path
+        let script = "tell application \"System Events\" to make login item at end with properties {name:\"MacInfo\", path:\"\(appPath)\", hidden:false}"
+        var error: NSDictionary?
+        NSAppleScript(source: script)?.executeAndReturnError(&error)
+    }
+    
+    private func removeLoginItemViaAppleScript() {
+        let script = "tell application \"System Events\" to delete login item \"MacInfo\""
+        var error: NSDictionary?
+        NSAppleScript(source: script)?.executeAndReturnError(&error)
+    }
+}
+
+struct MenuMonitorView: View {
+    @StateObject private var fanControl = FanControlStore.shared
+    @EnvironmentObject private var monitor: MonitorStore
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage("monitorPanels") private var encoded = MonitorConfiguration.defaultEncoded
+    @AppStorage("menuMetrics") private var menuMetrics = MenuBarConfiguration.defaultEncoded
+    @State private var contentHeight: CGFloat = 300
+    
+    private var appIcon: NSImage {
+        NSImage(named: "AppIcon") ?? NSApp.applicationIconImage
+    }
+    
+    private var orderedPanels: [MonitorPanel] {
+        MonitorConfiguration(encoded: encoded).ordered(prioritizing: menuMetrics)
+    }
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(nsImage: appIcon)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(width: 18, height: 18)
+                Text("MacInfo")
+                    .font(.system(size: 14, weight: .semibold))
+                Spacer()
+                Button { monitor.paused.toggle() } label: {
+                    Image(systemName: monitor.paused ? "play.fill" : "pause.fill")
+                }
+                .buttonStyle(.plain)
+                .help(L("Приостановить или продолжить мониторинг"))
+            }
+            
+            ScrollView {
+                            VStack(spacing: 12) {
+                                ForEach(orderedPanels) {
+                                    MonitorPanelView(panel: $0)
+                                }
+                            }
+                            .id(menuMetrics)
+                            .background(
+                                GeometryReader { geo in
+                                    Color.clear
+                                        .onAppear { contentHeight = geo.size.height }
+                                        .onChange(of: geo.size.height) { _, newHeight in
+                                            contentHeight = newHeight
+                                        }
+                                }
+                            )
+                        }
+                        .frame(height: min(max(contentHeight, 100), 385))
+
+                        if !monitor.snapshot.fans.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Label(L("Охлаждение"), systemImage: "fanblades")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                    if let fan = monitor.snapshot.fans.first {
+                                        Text("\(Int(fan.current)) RPM")
+                                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                                            .foregroundStyle(.primary.opacity(0.45))
+                                            .monospacedDigit()
+                                    }
+                                }
+
+                                HStack(spacing: 6) {
+                                    menuCoolingButton(
+                                        title: L("Авто"),
+                                        isActive: fanControl.controlMode == .auto
+                                    ) {
+                                        fanControl.activePreset = nil
+                                        fanControl.controlMode = .auto
+                                        let temp = monitor.snapshot.cpuTemperature ?? 45.0
+                                        fanControl.sync(fans: monitor.snapshot.fans, maxTemp: temp, forceAutoReset: true)
+                                    }
+
+                                    ForEach(FanCurvePreset.allCases) { preset in
+                                        menuCoolingButton(
+                                            title: preset.title,
+                                            isActive: fanControl.controlMode == .curve && fanControl.activePreset == preset
+                                        ) {
+                                            let temp = monitor.snapshot.cpuTemperature ?? 45.0
+                                            fanControl.applyPreset(preset, fans: monitor.snapshot.fans, maxTemp: temp)
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(10)
+                            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
+
+                        HStack {
+                            Button(L("Открыть MacInfo")) {
+                                NSApp.setActivationPolicy(.regular)
+                                openWindow(id: "main")
+                                NSApp.activate(ignoringOtherApps: true)
+                            }
+                            Spacer()
+                            Button { NSApp.terminate(nil) } label: {
+                                Image(systemName: "power")
+                            }
+                            .help(L("Завершить MacInfo"))
+                        }
+                        .controlSize(.small)
+                        .padding(.top, 2)
+                    }
+                    .padding(14)
+                    .frame(width: 350)
+                    .frame(minHeight: 550, idealHeight: 600)
+                    .task { monitor.start() }
+                }
+
+                private func menuCoolingButton(title: String, isActive: Bool, action: @escaping () -> Void) -> some View {
+                    Button(action: action) {
+                        Text(title)
+                            .font(.system(size: 11, weight: isActive ? .semibold : .regular))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 5)
+                            .background(
+                                isActive ? Palette.blue.opacity(0.22) : Color.primary.opacity(0.06),
+                                in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            )
+                            .foregroundStyle(isActive ? Palette.blue : .primary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            private struct LeadingLabelSwitchStyle: ToggleStyle {
+                func makeBody(configuration: Configuration) -> some View {
+                    HStack {
+                        configuration.label
+                        Spacer()
+                        Toggle("", isOn: configuration.$isOn)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                    }
+                }
+            }

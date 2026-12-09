@@ -3,6 +3,7 @@
 .swiftpm/
 dist/
 build/
+build_output/
 DerivedData/
 
 # macOS & Xcode user-specific files
