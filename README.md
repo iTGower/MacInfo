@@ -28,7 +28,7 @@ A comprehensive native macOS system telemetry, hardware monitoring, cooling cont
 | :---: | :---: |
 | ![Fan Control](screenshots/fan-control.png) | ![Settings](screenshots/settings.png) |
 
-| macOS Desktop Widgets | About MacSense |
+| macOS Desktop Widgets | About MacInfo |
 | :---: | :---: |
 | ![Widgets](screenshots/widgets.png) | ![About](screenshots/about.png) |
 
@@ -60,7 +60,7 @@ A comprehensive native macOS system telemetry, hardware monitoring, cooling cont
 2. Open the downloaded `.dmg` file and drag **MacInfo** into your **Applications** folder.
 
 <p align="center">
-  <img src="screenshots/dmg-installer.png" alt="MacSense DMG Installer" width="600">
+  <img src="screenshots/dmg-installer.png" alt="MacInfo DMG Installer" width="600">
 </p>
 
 ### First Launch (Gatekeeper)

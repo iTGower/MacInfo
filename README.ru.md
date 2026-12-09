@@ -28,7 +28,7 @@
 | :---: | :---: |
 | ![Охлаждение](screenshots/fan-control.png) | ![Настройки](screenshots/settings.png) |
 
-| Виджеты рабочего стола macOS | О программе MacSense |
+| Виджеты рабочего стола macOS | О программе MacInfo |
 | :---: | :---: |
 | ![Виджеты](screenshots/widgets.png) | ![О программе](screenshots/about.png) |
 
@@ -60,7 +60,7 @@
 2. Откройте скачанный `.dmg`-файл и перетащите **MacInfo** в папку **Программы (`Applications`)**.
 
 <p align="center">
-  <img src="screenshots/dmg-installer.png" alt="Установщик MacSense DMG" width="600">
+  <img src="screenshots/dmg-installer.png" alt="Установщик MacInfo DMG" width="600">
 </p>
 
 ### Первый запуск (Gatekeeper)
