@@ -2,12 +2,26 @@ name: Build and Release macOS DMG
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
+    paths-ignore:
+      - 'README*.md'
+      - 'LICENSE'
+      - 'screenshots/**'
+      - '.github/ISSUE_TEMPLATE/**'
     tags:
       - 'v*'
   pull_request:
-    branches: [ main, master ]
+    branches: [ main ]
+    paths-ignore:
+      - 'README*.md'
+      - 'LICENSE'
+      - 'screenshots/**'
+      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -26,7 +40,6 @@ jobs:
       - name: Install dmgbuild
         run: python3 -m pip install --break-system-packages --ignore-installed dmgbuild
 
-
       - name: Run build script
         run: |
           chmod +x build.sh
@@ -35,7 +48,7 @@ jobs:
       - name: Upload DMG artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Mac-Info-DMGs
+          name: MacInfo-DMGs
           path: |
             build_output/*.dmg
             build_output/RELEASE_NOTES.md
@@ -47,4 +60,3 @@ jobs:
           prerelease: false
           body_path: build_output/RELEASE_NOTES.md
           files: build_output/*.dmg
-
