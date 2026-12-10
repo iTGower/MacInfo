@@ -42,9 +42,22 @@ public enum L10n {
     public static var locale: Locale { Locale(identifier: language) }
     public static func resolve(_ savedLanguage: String?) -> String {
         let value = savedLanguage ?? defaultLanguage
-        let candidate = value == "system" ? Locale.preferredLanguages.first ?? "en" : value
+        let candidate = value == "system" ? systemLanguage : value
         if candidate.hasPrefix("zh") { return "zh-Hans" }
         return ["ru", "en", "es", "de"].first { candidate.hasPrefix($0) } ?? "en"
+    }
+    /// The user's macOS language. Locale.preferredLanguages would return the app's own AppleLanguages override.
+    private static var systemLanguage: String {
+        let global = CFPreferencesCopyValue("AppleLanguages" as CFString, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String]
+        return global?.first ?? Locale.preferredLanguages.first ?? "en"
+    }
+    /// Makes system-provided UI (menus, panels) follow the selected language after a restart.
+    public static func applySystemOverride(_ savedLanguage: String) {
+        if savedLanguage == "system" {
+            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+        } else {
+            UserDefaults.standard.set([resolve(savedLanguage)], forKey: "AppleLanguages")
+        }
     }
     private static let bundles: [String: Bundle] = {
         var result: [String: Bundle] = [:]

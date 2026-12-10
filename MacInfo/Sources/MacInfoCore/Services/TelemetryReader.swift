@@ -19,7 +19,9 @@ public actor TelemetryReader {
         h.batteryDetails = HardwareDetails.battery()
         h.gpuDevices = HardwareDetails.graphics()
         h.model = sysString("hw.model") ?? "Mac"
+        h.modelName = h.model
         h.chip = sysString("machdep.cpu.brand_string") ?? "Apple Silicon"
+        h.graphics = h.chip
         h.coreCount = max(1, Int(ms_sysctl_uint("hw.logicalcpu")))
         h.performanceCores = Int(ms_sysctl_uint("hw.perflevel0.physicalcpu"))
         h.efficiencyCores = Int(ms_sysctl_uint("hw.perflevel1.physicalcpu"))
@@ -47,8 +49,6 @@ public actor TelemetryReader {
                 if let value = drive["spnvme_trim_support"] as? String { h.trim = value.lowercased().contains("yes") }
             }
         }
-        if h.modelName == "Ваш Mac" { h.modelName = h.model }
-        if h.graphics == "Графический процессор" { h.graphics = h.chip }
         let version = ProcessInfo.processInfo.operatingSystemVersion
         h.os = "macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion) (\(sysString("kern.osversion") ?? "—"))"
         h.os = reportedOS ?? h.os

@@ -46,7 +46,7 @@ struct DeviceSummaryCard: View {
             
             GridRow {
                 caption(processorTitle)
-                value("\(h.chip) (\(h.coreCount) cores)")
+                value("\(h.chip) (\(L("\(h.coreCount) ядер")))")
             }
             GridRow {
                 caption(L("Память"))

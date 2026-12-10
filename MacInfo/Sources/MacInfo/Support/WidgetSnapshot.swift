@@ -23,6 +23,8 @@ public struct WidgetSnapshot: Codable, Sendable {
     public let fanSpeed: Int?
     public let batteryPercentage: Double?
     public let batteryPresent: Bool
+    /// Language selected in the app; the sandboxed widget cannot read the app's defaults.
+    public let language: String?
 
     public static let suiteName = "group.MacInfo.shared"
     public static let storageKey = "latestWidgetSnapshot"
@@ -65,16 +67,17 @@ public struct WidgetSnapshot: Codable, Sendable {
         updatedAt: .now,
         cpuUsage: 12,
         memoryPercentage: 64,
-        memoryUsedText: "10,2 ГБ",
-        memoryTotalText: "16 ГБ",
+        memoryUsedText: "10.2 GB",
+        memoryTotalText: "16 GB",
         gpuUsage: 8,
         cpuTemperature: 44,
         diskPercentage: 40,
-        diskFreeText: "148 ГБ",
-        networkDownloadText: "2,4 МБ/с",
-        networkUploadText: "0,3 МБ/с",
+        diskFreeText: "148 GB",
+        networkDownloadText: "2.4 MB/s",
+        networkUploadText: "0.3 MB/s",
         fanSpeed: 1000,
         batteryPercentage: 85,
-        batteryPresent: false
+        batteryPresent: false,
+        language: nil
     )
 }

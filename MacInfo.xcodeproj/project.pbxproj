@@ -88,6 +88,8 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Sources/MacInfo/Support/WidgetSnapshot.swift,
+				"/Localized: Sources/MacInfoCore/Resources/Localizable.strings",
+				Sources/MacInfoCore/Support/Localization.swift,
 			);
 			target = A311FB3E30BAD843009F0B03 /* MacInfoWidgetsExtension */;
 		};

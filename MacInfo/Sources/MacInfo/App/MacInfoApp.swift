@@ -18,7 +18,7 @@ struct MacInfoApp: App {
             Diagnostics.run()
             exit(0)
         }
-        UserDefaults.standard.set([L10n.resolve(language)], forKey: "AppleLanguages")
+        L10n.applySystemOverride(language)
     }
     
     var body: some Scene {
@@ -76,9 +76,8 @@ struct MacInfoApp: App {
                 .environment(\.locale, L10n.locale)
                 .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
                 .onChange(of: language) {
-                    let resolved = L10n.resolve(language)
-                    UserDefaults.standard.set([resolved], forKey: "AppleLanguages")
-                    AppDelegate.confirmAndRestart(language: resolved)
+                    L10n.applySystemOverride(language)
+                    AppDelegate.confirmAndRestart()
                 }
         }
         Window(L("О MacInfo"), id: "about") {
@@ -102,10 +101,10 @@ struct MacInfoApp: App {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             guard let mainMenu = NSApp.mainMenu else { return }
             let menusToHide: Set<String> = [
-                "File", "Файл", "", "Archivo", "Ablage",
-                "Edit", "Правка", "", "Ediciуn", "Bearbeiten",
-                "View", "Вид", "", "Ver", "Darstellung",
-                "Help", "Справка", "", "Ayuda", "Hilfe"
+                "File", "Файл", "文件", "Archivo", "Ablage",
+                "Edit", "Правка", "编辑", "Edición", "Bearbeiten",
+                "View", "Вид", "显示", "Visualización", "Ver", "Darstellung",
+                "Help", "Справка", "帮助", "Ayuda", "Hilfe"
             ]
             for item in mainMenu.items where menusToHide.contains(item.title) {
                 item.isHidden = true
@@ -195,38 +194,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     
-    static func confirmAndRestart(language: String) {
+    static func confirmAndRestart() {
         DispatchQueue.main.async {
             let alert = NSAlert()
             alert.alertStyle = .informational
-            
-            switch language {
-            case "ru":
-                alert.messageText = "Перезапустить приложение для применения языка?"
-                alert.informativeText = "Чтобы обновить системные пункты меню macOS, требуется перезапуск MacInfo."
-                alert.addButton(withTitle: "Перезапустить")
-                alert.addButton(withTitle: "Позже")
-            case "zh-Hans":
-                alert.messageText = ""
-                alert.informativeText = " MacInfo  macOS "
-                alert.addButton(withTitle: "")
-                alert.addButton(withTitle: "")
-            case "es":
-                alert.messageText = "їReiniciar la aplicaciуn para aplicar el idioma?"
-                alert.informativeText = "Es necesario reiniciar MacInfo para actualizar los menъs del sistema de macOS."
-                alert.addButton(withTitle: "Reiniciar")
-                alert.addButton(withTitle: "Mбs tarde")
-            case "de":
-                alert.messageText = "App neu starten, um die Sprache anzuwenden?"
-                alert.informativeText = "MacInfo muss neu gestartet werden, um die macOS-Systemmenьs zu aktualisieren."
-                alert.addButton(withTitle: "Neu starten")
-                alert.addButton(withTitle: "Spдter")
-            default:
-                alert.messageText = "Restart the application to apply the language?"
-                alert.informativeText = "MacInfo needs to restart to update macOS system menu items."
-                alert.addButton(withTitle: "Restart")
-                alert.addButton(withTitle: "Later")
-            }
+            alert.messageText = L("Перезапустить приложение для применения языка?")
+            alert.informativeText = L("Чтобы обновить системные пункты меню macOS, требуется перезапуск MacInfo.")
+            alert.addButton(withTitle: L("Перезапустить"))
+            alert.addButton(withTitle: L("Позже"))
             
             if alert.runModal() == .alertFirstButtonReturn {
                 restartApp()

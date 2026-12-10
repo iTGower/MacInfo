@@ -174,7 +174,7 @@ struct MetricMenuLabel: View {
     
     private func formatMBps(_ bytesPerSecond: Double?) -> String {
         let mbps = max(0, (bytesPerSecond ?? 0) / 1_000_000.0)
-        let formatted = mbps.formatted(.number.precision(.fractionLength(1)))
+        let formatted = mbps.formatted(.number.precision(.fractionLength(1)).locale(L10n.locale))
         return "\(formatted) \(L("МБ/с"))"
     }
     
