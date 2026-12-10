@@ -39,7 +39,8 @@ enum WidgetSystemReader {
             networkUploadText: external?.networkUploadText ?? "—",
             fanSpeed: external?.fanSpeed,
             batteryPercentage: battery.percentage,
-            batteryPresent: battery.present
+            batteryPresent: battery.present,
+            language: external?.language
         )
     }
     
@@ -141,6 +142,10 @@ struct MacInfoWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     var entry: MacInfoEntry
     
+    private func tr(_ key: String) -> String {
+        L10n.translate(key, language: entry.data.language ?? "system")
+    }
+    
     private func percentText(_ value: Double?) -> String {
         guard let value else { return "—" }
         return "\(Int(value.rounded()))%"
@@ -178,7 +183,7 @@ struct MacInfoWidgetEntryView: View {
                 metricRow(title: "CPU", value: percentText(entry.data.cpuUsage), progress: (entry.data.cpuUsage ?? 0) / 100, color: .blue)
                 metricRow(title: "RAM", value: percentText(entry.data.memoryPercentage), progress: (entry.data.memoryPercentage ?? 0) / 100, color: .purple.opacity(0.45))
                 HStack {
-                    Text(entry.data.batteryPresent ? "Батарея" : "Свободно SSD")
+                    Text(entry.data.batteryPresent ? tr("Батарея") : tr("Свободно SSD"))
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -215,7 +220,7 @@ struct MacInfoWidgetEntryView: View {
                 GridRow {
                     metricRow(title: "SSD (\(entry.data.diskFreeText))", value: percentText(entry.data.diskPercentage), progress: (entry.data.diskPercentage ?? 0) / 100, color: .orange)
                     if entry.data.batteryPresent {
-                        metricRow(title: "Батарея", value: percentText(entry.data.batteryPercentage), progress: (entry.data.batteryPercentage ?? 0) / 100, color: .green)
+                        metricRow(title: tr("Батарея"), value: percentText(entry.data.batteryPercentage), progress: (entry.data.batteryPercentage ?? 0) / 100, color: .green)
                     } else {
                         metricRow(title: "GPU", value: percentText(entry.data.gpuUsage), progress: (entry.data.gpuUsage ?? 0) / 100, color: .cyan)
                     }
@@ -245,18 +250,18 @@ struct MacInfoWidgetEntryView: View {
             VStack(spacing: 10) {
                 metricRow(title: "CPU", value: percentText(entry.data.cpuUsage), progress: (entry.data.cpuUsage ?? 0) / 100, color: .blue)
                 metricRow(title: "RAM (\(entry.data.memoryUsedText) / \(entry.data.memoryTotalText))", value: percentText(entry.data.memoryPercentage), progress: (entry.data.memoryPercentage ?? 0) / 100, color: .purple.opacity(0.45))
-                metricRow(title: "SSD (\(entry.data.diskFreeText) свободно)", value: percentText(entry.data.diskPercentage), progress: (entry.data.diskPercentage ?? 0) / 100, color: .orange)
+                metricRow(title: "SSD (\(String(format: tr("%@ свободно"), entry.data.diskFreeText)))", value: percentText(entry.data.diskPercentage), progress: (entry.data.diskPercentage ?? 0) / 100, color: .orange)
                 if entry.data.batteryPresent {
-                    metricRow(title: "Батарея", value: percentText(entry.data.batteryPercentage), progress: (entry.data.batteryPercentage ?? 0) / 100, color: .green)
+                    metricRow(title: tr("Батарея"), value: percentText(entry.data.batteryPercentage), progress: (entry.data.batteryPercentage ?? 0) / 100, color: .green)
                 }
             }
             
             Divider()
             
             HStack(spacing: 12) {
-                infoBadge(icon: "memorychip", title: "ОЗУ", value: entry.data.memoryUsedText)
-                infoBadge(icon: "internaldrive", title: "Свободно", value: entry.data.diskFreeText)
-                infoBadge(icon: "cpu", title: "Ядра", value: "\(ProcessInfo.processInfo.activeProcessorCount)")
+                infoBadge(icon: "memorychip", title: tr("ОЗУ"), value: entry.data.memoryUsedText)
+                infoBadge(icon: "internaldrive", title: tr("Свободно"), value: entry.data.diskFreeText)
+                infoBadge(icon: "cpu", title: tr("Ядра"), value: "\(ProcessInfo.processInfo.activeProcessorCount)")
             }
         }
         .padding(16)
@@ -318,7 +323,7 @@ struct MacInfoeWidgets: Widget {
                 .transaction { $0.animation = nil }
         }
         .configurationDisplayName("MacInfo")
-        .description("Мониторинг процессора, памяти и накопителя на рабочем столе.")
+        .description(L10n.translate("Мониторинг процессора, памяти и накопителя на рабочем столе.", language: WidgetSnapshot.load()?.language ?? "system"))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

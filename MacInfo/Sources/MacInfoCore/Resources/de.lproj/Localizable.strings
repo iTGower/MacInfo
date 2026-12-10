@@ -591,3 +591,53 @@
 "Да" = "Ja";
 
 "Нет" = "Nein";
+
+"Вид" = "Darstellung";
+
+"Окно" = "Fenster";
+
+"Правка" = "Bearbeiten";
+
+"Справка" = "Hilfe";
+
+"Обороты вентиляторов" = "Lüfterdrehzahl";
+
+"Показатели в строке меню" = "Werte in der Menüleiste";
+
+"Запускать при входе в систему" = "Bei der Anmeldung starten";
+
+"Запускать свёрнутым в строку меню" = "Minimiert in der Menüleiste starten";
+
+"Перезапустить приложение для применения языка?" = "App neu starten, um die Sprache anzuwenden?";
+
+"Чтобы обновить системные пункты меню macOS, требуется перезапуск MacInfo." = "MacInfo muss neu gestartet werden, um die macOS-Systemmenüs zu aktualisieren.";
+
+"Перезапустить" = "Neu starten";
+
+"Позже" = "Später";
+
+"Управление скоростью вентилятора" = "Lüftersteuerung";
+
+"Охлаждением управляет macOS. Нажмите «Настроить» на карточке вентилятора для ручного режима или кривой." = "macOS steuert die Kühlung. Klicke auf der Lüfterkarte auf „Anpassen“, um den manuellen Modus oder eine Kurve zu verwenden.";
+
+"Активен пользовательский профиль охлаждения MacInfo. При закрытии приложения управление вернётся в режим Авто." = "Ein benutzerdefiniertes MacInfo-Kühlprofil ist aktiv. Beim Beenden der App wird wieder der Automatikmodus verwendet.";
+
+"Скорость" = "Drehzahl";
+
+"Встроенный дисплей" = "Integriertes Display";
+
+"Требуется разрешение в Системных настройках" = "Genehmigung in den Systemeinstellungen erforderlich";
+
+"Разрешите фоновую службу MacInfo в Настройках macOS" = "Erlaube den MacInfo-Hintergrunddienst in den macOS-Einstellungen";
+
+"SMC отклонил запись оборотов" = "Der SMC hat die Änderung der Lüfterdrehzahl abgelehnt";
+
+"МБ/с" = "MB/s";
+
+"Свободно SSD" = "SSD frei";
+
+"ОЗУ" = "RAM";
+
+"Ядра" = "Kerne";
+
+"Мониторинг процессора, памяти и накопителя на рабочем столе." = "Prozessor, Speicher und Laufwerk auf dem Schreibtisch überwachen.";

@@ -95,7 +95,8 @@ final class MonitorStore: ObservableObject {
             networkUploadText: Fmt.rate(s.network.upload),
             fanSpeed: s.fans.first.map { Int($0.current.rounded()) },
             batteryPercentage: s.battery.percentage,
-            batteryPresent: s.battery.present
+            batteryPresent: s.battery.present,
+            language: L10n.language
         )
         widgetData.save()
 

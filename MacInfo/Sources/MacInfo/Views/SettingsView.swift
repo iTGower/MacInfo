@@ -15,26 +15,6 @@ struct SettingsView: View {
         NSImage(named: "AppIcon") ?? NSApp.applicationIconImage
     }
     
-    private var launchAtLoginTitle: String {
-        switch L10n.resolve(language) {
-        case "ru": return "Запускать при входе в систему"
-        case "zh-Hans": return ""
-        case "es": return "Abrir al iniciar sesiуn"
-        case "de": return "Bei der Anmeldung starten"
-        default: return "Launch at login"
-        }
-    }
-    
-    private var startMinimizedTitle: String {
-        switch L10n.resolve(language) {
-        case "ru": return "Запускать свёрнутым в строку меню"
-        case "zh-Hans": return ""
-        case "es": return "Iniciar minimizado en la barra de menъs"
-        case "de": return "Minimiert in der Menьleiste starten"
-        default: return "Start minimized to menu bar"
-        }
-    }
-    
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -88,12 +68,12 @@ struct SettingsView: View {
                             
                             Toggle(L("Приостановить мониторинг"), isOn: $monitor.paused)
                             
-                            Toggle(launchAtLoginTitle, isOn: $launchAtLogin)
+                            Toggle(L("Запускать при входе в систему"), isOn: $launchAtLogin)
                                 .onChange(of: launchAtLogin) { _, enabled in
                                     setLaunchAtLogin(enabled)
                                 }
                             
-                            Toggle(startMinimizedTitle, isOn: $startMinimized)
+                            Toggle(L("Запускать свёрнутым в строку меню"), isOn: $startMinimized)
                                 .disabled(!showMenuBar)
                         }
                         .toggleStyle(LeadingLabelSwitchStyle())

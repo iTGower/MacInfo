@@ -280,7 +280,7 @@
 "Состояние" = "Estado guardado";
 "Состояние аккумулятора" = "Estado de la batería";
 "Состояние батареи: %@" = "Estado de batería: %@";
-"Спасибо behruzinho за идею и создание MaInfo." = "Gracias a behruzinho por la idea y la creación de MacInfo.";
+"Спасибо behruzinho за идею и создание MacInfo." = "Gracias a behruzinho por la idea y la creación de MacInfo.";
 "Список показывает найденные plist-конфигурации, а не фактическое состояние запущенных служб. Управлять разрешёнными объектами входа можно в настройках macOS." = "La lista muestra configuraciones plist, no el estado real de los servicios. Gestiona los ítems de inicio permitidos en los ajustes de macOS.";
 "Справа появятся его файлы и настройки." = "Sus archivos y ajustes aparecerán a la derecha.";
 "Страница поддержки пока не подключена." = "La página de apoyo aún no está conectada.";
@@ -591,3 +591,53 @@
 "Да" = "Sí";
 
 "Нет" = "No";
+
+"Вид" = "Visualización";
+
+"Окно" = "Ventana";
+
+"Правка" = "Edición";
+
+"Справка" = "Ayuda";
+
+"Обороты вентиляторов" = "Velocidad de los ventiladores";
+
+"Показатели в строке меню" = "Indicadores en la barra de menús";
+
+"Запускать при входе в систему" = "Abrir al iniciar sesión";
+
+"Запускать свёрнутым в строку меню" = "Iniciar minimizado en la barra de menús";
+
+"Перезапустить приложение для применения языка?" = "¿Reiniciar la aplicación para aplicar el idioma?";
+
+"Чтобы обновить системные пункты меню macOS, требуется перезапуск MacInfo." = "Es necesario reiniciar MacInfo para actualizar los menús del sistema de macOS.";
+
+"Перезапустить" = "Reiniciar";
+
+"Позже" = "Más tarde";
+
+"Управление скоростью вентилятора" = "Control de velocidad del ventilador";
+
+"Охлаждением управляет macOS. Нажмите «Настроить» на карточке вентилятора для ручного режима или кривой." = "macOS controla la refrigeración. Haz clic en «Ajustar» en la tarjeta del ventilador para usar el modo manual o una curva.";
+
+"Активен пользовательский профиль охлаждения MacInfo. При закрытии приложения управление вернётся в режим Авто." = "Hay un perfil de refrigeración personalizado de MacInfo activo. Al cerrar la aplicación, el control volverá al modo Automático.";
+
+"Скорость" = "Velocidad";
+
+"Встроенный дисплей" = "Pantalla integrada";
+
+"Требуется разрешение в Системных настройках" = "Se requiere permiso en Ajustes del Sistema";
+
+"Разрешите фоновую службу MacInfo в Настройках macOS" = "Permite el servicio en segundo plano de MacInfo en los Ajustes de macOS";
+
+"SMC отклонил запись оборотов" = "El SMC rechazó el cambio de velocidad del ventilador";
+
+"МБ/с" = "MB/s";
+
+"Свободно SSD" = "SSD libre";
+
+"ОЗУ" = "RAM";
+
+"Ядра" = "Núcleos";
+
+"Мониторинг процессора, памяти и накопителя на рабочем столе." = "Supervisa el procesador, la memoria y el almacenamiento en el escritorio.";

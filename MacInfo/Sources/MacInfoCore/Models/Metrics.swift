@@ -106,13 +106,14 @@ public struct HardwareInfo: Sendable {
     public var batteryDetails = BatteryDetails()
     public var gpuDevices: [GPUDeviceInfo] = []
     public var model = "Mac"
-    public var modelName = "Ваш Mac"
-    public var chip = "Процессор Mac"
+    // Shown until TelemetryReader.hardware() finishes, so keep these language-neutral.
+    public var modelName = "Mac"
+    public var chip = "—"
     public var coreCount = ProcessInfo.processInfo.processorCount
     public var performanceCores: Int = 0
     public var efficiencyCores: Int = 0
     public var memory: Double = Double(ProcessInfo.processInfo.physicalMemory)
-    public var graphics = "Графический процессор"
+    public var graphics = "—"
     public var gpuCores: String?
     public var os = ProcessInfo.processInfo.operatingSystemVersionString
     public var architecture = ""

@@ -155,7 +155,7 @@ struct ContentView: View {
                     .background((monitor.paused ? Palette.orange : Palette.green).opacity(0.08), in: Capsule())
             }.buttonStyle(.plain).help(L("Приостановить или продолжить мониторинг"))
             Button { Task { await monitor.refresh() } } label: { Image(systemName: "arrow.clockwise") }
-                .buttonStyle(.plain).padding(.leading, 8).help(L("Обновить · R")).disabled(monitor.refreshing)
+                .buttonStyle(.plain).padding(.leading, 8).help(L("Обновить · ⌘R")).disabled(monitor.refreshing)
             Button { monitor.exportReport() } label: { Image(systemName: "square.and.arrow.up") }
                 .buttonStyle(.plain).padding(.leading, 8).help(L("Экспортировать отчёт"))
         }.font(.system(size: 11)).padding(.horizontal, 28).frame(height: 53)

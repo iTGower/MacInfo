@@ -596,3 +596,43 @@
 "Да" = "Yes";
 
 "Нет" = "No";
+
+"Нравится приложение? Поддержите его развитие чашкой кофе ☕" = "Enjoying the app? Support its development with a coffee ☕";
+
+"Запускать при входе в систему" = "Launch at login";
+
+"Запускать свёрнутым в строку меню" = "Start minimized to menu bar";
+
+"Перезапустить приложение для применения языка?" = "Restart the application to apply the language?";
+
+"Чтобы обновить системные пункты меню macOS, требуется перезапуск MacInfo." = "MacInfo needs to restart to update macOS system menu items.";
+
+"Перезапустить" = "Restart";
+
+"Позже" = "Later";
+
+"Управление скоростью вентилятора" = "Fan speed control";
+
+"Охлаждением управляет macOS. Нажмите «Настроить» на карточке вентилятора для ручного режима или кривой." = "macOS manages cooling. Click “Tune” on a fan card for manual mode or a curve.";
+
+"Активен пользовательский профиль охлаждения MacInfo. При закрытии приложения управление вернётся в режим Авто." = "A custom MacInfo cooling profile is active. Control returns to Auto mode when the app quits.";
+
+"Скорость" = "Speed";
+
+"Встроенный дисплей" = "Built-in display";
+
+"Требуется разрешение в Системных настройках" = "Permission is required in System Settings";
+
+"Разрешите фоновую службу MacInfo в Настройках macOS" = "Allow the MacInfo background service in macOS Settings";
+
+"SMC отклонил запись оборотов" = "SMC rejected the fan speed change";
+
+"МБ/с" = "MB/s";
+
+"Свободно SSD" = "SSD free";
+
+"ОЗУ" = "RAM";
+
+"Ядра" = "Cores";
+
+"Мониторинг процессора, памяти и накопителя на рабочем столе." = "Monitor CPU, memory and storage on your desktop.";
