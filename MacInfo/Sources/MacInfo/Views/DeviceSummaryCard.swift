@@ -50,7 +50,7 @@ struct DeviceSummaryCard: View {
             }
             GridRow {
                 caption(L("Память"))
-                value(Fmt.bytes(h.memory))
+                value([Fmt.bytes(h.memory), h.memoryDetails].compactMap { $0 }.joined(separator: " "))
             }
             GridRow {
                 caption(L("Графика"))

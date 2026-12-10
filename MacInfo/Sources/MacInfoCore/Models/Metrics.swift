@@ -119,6 +119,7 @@ public struct HardwareInfo: Sendable {
     public var diskModel: String?
     public var smart: String?
     public var trim: Bool?
+    public var memoryDetails: String?
     public var bootloader = "—"
     public init() {}
 }

@@ -53,6 +53,10 @@ public actor TelemetryReader {
         h.os = "macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion) (\(sysString("kern.osversion") ?? "—"))"
         h.os = reportedOS ?? h.os
         h.bootloader = BootloaderDetector.detect()
+        h.memoryDetails = MemoryDetector.detectSuffix()
+        if let detailedGraphics = GPUDetector.detect() {
+            h.graphics = detailedGraphics
+        }
         return h
     }
     
