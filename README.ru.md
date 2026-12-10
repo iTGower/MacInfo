@@ -84,7 +84,7 @@
 
 ### Инструкция по сборке
 ```bash
-git clone https://github.com
+git clone https://github.com/iTGower/MacInfo.git
 cd MacInfo
 chmod +x build.sh
 

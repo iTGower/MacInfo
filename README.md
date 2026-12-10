@@ -84,7 +84,7 @@ Because this app is not notarized with a paid Apple Developer certificate, macOS
 
 ### Build Instructions
 ```bash
-git clone https://github.com
+git clone https://github.com/iTGower/MacInfo.git
 cd MacInfo
 chmod +x build.sh
 
