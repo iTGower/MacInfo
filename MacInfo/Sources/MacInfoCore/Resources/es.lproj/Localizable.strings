@@ -643,3 +643,132 @@
 "Ядра" = "Núcleos";
 
 "Мониторинг процессора, памяти и накопителя на рабочем столе." = "Supervisa el procesador, la memoria y el almacenamiento en el escritorio.";
+
+// Bluetooth
+"Статус" = "Estado";
+"MAC-адрес контроллера" = "Dirección MAC del controlador";
+"Чипсет" = "Chipset";
+"Транспорт" = "Transporte";
+"USB-порт" = "Puerto USB";
+"Версия Bluetooth" = "Versión de Bluetooth";
+"Прошивка" = "Firmware";
+"ID устройства" = "ID del dispositivo";
+"Не обнаружен" = "No detectado";
+"Включён" = "Activado";
+"Выключен" = "Desactivado";
+"Модуль Bluetooth не обнаружен" = "Módulo Bluetooth no encontrado";
+"Адаптер отсутствует или отключён в настройках BIOS" = "Falta el adaptador o está desactivado en BIOS";
+"Нет сопряжённых устройств" = "No hay dispositivos enlazados";
+"Подключено" = "Conectado";
+"Не подключено" = "Desconectado";
+"MAC-адрес:" = "Dirección MAC:";
+"Тип устройства:" = "Tipo de dispositivo:";
+"Заряд батареи:" = "Nivel de batería:";
+"Сигнал (RSSI):" = "Señal (RSSI):";
+"Прошивка:" = "Firmware:";
+"ID устройства:" = "ID del dispositivo:";
+"Мышь" = "Ratón";
+"Клавиатура" = "Teclado";
+"Наушники" = "Auriculares";
+"Аудиоустройство" = "Dispositivo de audio";
+"Геймпад" = "Mando";
+"Трекпад" = "Trackpad";
+"Компьютер" = "Ordenador";
+"Телефон" = "Teléfono";
+"Периферия" = "Periférico";
+"Устройство Bluetooth" = "Dispositivo Bluetooth";
+
+// Network Interfaces
+"Сетевые интерфейсы" = "Interfaces de red";
+"Основной" = "Principal";
+"Контроллер" = "Controlador";
+"Драйвер" = "Controlador";
+"Скорость канала" = "Velocidad de enlace";
+"IPv4-адрес" = "Dirección IPv4";
+"IPv6-адрес" = "Dirección IPv6";
+"Маска подсети" = "Máscara de subred";
+"Маршрутизатор" = "Router";
+"DNS-серверы" = "Servidores DNS";
+"MAC-адрес" = "Dirección MAC";
+"Сеть Wi-Fi" = "Red Wi-Fi";
+"Режим Wi-Fi" = "Modo PHY";
+"Канал" = "Canal";
+"Скорость передачи" = "Tasa de transmisión";
+"Сигнал / Шум" = "Señal / Ruido";
+"Код страны" = "Código de país";
+
+// Displays
+"Графика и дисплеи" = "Gráficos y pantallas";
+"Графический процессор, подключённые мониторы и параметры вывода изображения." = "Procesador gráfico, pantallas conectadas y parámetros de salida.";
+"Подключённые дисплеи" = "Pantallas conectadas";
+"Настройки дисплеев" = "Ajustes de pantalla";
+"Разрешение" = "Resolución";
+"Интерфейс выглядит как" = "Interfaz como";
+"Основной дисплей" = "Pantalla principal";
+"Видеоповтор" = "Duplicación";
+"Статус видеоповтора" = "Estado de duplicación";
+"В сети" = "En línea";
+"Поворот" = "Rotación";
+"Автоматическая настройка яркости" = "Ajustar brillo automáticamente";
+"Телевизор" = "Televisor";
+"Тип подключения" = "Tipo de conexión";
+"Глубина буфера кадра" = "Profundidad de framebuffer";
+"Серийный номер дисплея" = "Número de serie de la pantalla";
+"Тип дисплея" = "Tipo de pantalla";
+"Тип адаптера" = "Tipo de adaptador";
+"Версия прошивки адаптера" = "Versión de firmware del adaptador";
+"Датчик освещённости" = "Brillo ambiental activado";
+"Частота обновления" = "Frecuencia de actualización";
+"Виртуальное устройство" = "Dispositivo virtual";
+"Физический размер" = "Tamaño físico";
+"Цветовой профиль" = "Perfil de color";
+"Запас яркости HDR" = "Margen HDR";
+"Интерфейс подключения" = "Interfaz";
+"Глубина цвета" = "Profundidad de color";
+"Выкл." = "Desactivado";
+"Вкл." = "Activado";
+
+// Storage Volumes & EFI
+"Извлечь" = "Expulsar";
+"Точка монтирования" = "Punto de montaje";
+"Протокол" = "Protocolo";
+"Скрыть детали диска" = "Ocultar detalles del disco";
+"Детали диска и EFI" = "Detalles de disco y EFI";
+"Чтение параметров диска…" = "Leyendo parámetros del disco…";
+"Смонтировать EFI" = "Montar EFI";
+"Отмонтировать EFI" = "Desmontar EFI";
+"Тип носителя" = "Tipo de soporte";
+"Скорость шины" = "Velocidad del bus";
+
+// Added v2.1.0
+"Аудио" = "Audio";
+"Оборудование / Звук" = "Hardware / Sonido";
+"Активные устройства вывода и ввода, громкость и параметры аудиоконтроллера." = "Dispositivos activos de salida y entrada, volumen y detalles del controlador de audio.";
+"Вывод" = "Salida";
+"Ввод" = "Entrada";
+"Громкость вывода" = "Volumen de salida";
+"Громкость ввода" = "Volumen de entrada";
+"Нет устройств" = "Sin dispositivos";
+"Продукт" = "Producto";
+"Кодек" = "Codec";
+"Видеокарта" = "Tarjeta gráfica";
+"Устройство" = "Dispositivo";
+"Скопировано" = "Copiado";
+"Настройки звука" = "Ajustes de sonido";
+"Настройка Audio-MIDI" = "Configuración de Audio MIDI";
+"Внешние наушники" = "Auriculares externos";
+"Динамики Mac mini" = "Altavoces del Mac mini";
+"Встроенные динамики" = "Altavoces integrados";
+"Встроенный микрофон" = "Micrófono integrado";
+"Скорость передачи данных и параметры сетевых интерфейсов." = "Velocidades de transferencia y detalles de interfaces de red.";
+
+// Missing keys fix
+"Bluetooth-устройство" = "Dispositivo Bluetooth";
+"Device ID" = "ID del dispositivo";
+"Driver" = "Controlador";
+"HDR" = "HDR";
+"Manufacturer" = "Fabricante";
+"True Tone" = "True Tone";
+"Аудиосистема" = "Sistema de audio";
+"Внутренний" = "Interno";
+"Наушники / Гарнитура" = "Auriculares / Cascos";

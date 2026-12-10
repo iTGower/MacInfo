@@ -638,3 +638,132 @@
 "Ядра" = "Cores";
 
 "Мониторинг процессора, памяти и накопителя на рабочем столе." = "Monitor CPU, memory and storage on your desktop.";
+
+// Bluetooth
+"Статус" = "Status";
+"MAC-адрес контроллера" = "Controller MAC Address";
+"Чипсет" = "Chipset";
+"Транспорт" = "Transport";
+"USB-порт" = "USB Port";
+"Версия Bluetooth" = "Bluetooth Version";
+"Прошивка" = "Firmware";
+"ID устройства" = "Device ID";
+"Не обнаружен" = "Not Detected";
+"Включён" = "On";
+"Выключен" = "Off";
+"Модуль Bluetooth не обнаружен" = "Bluetooth Module Not Found";
+"Адаптер отсутствует или отключён в настройках BIOS" = "Adapter is missing or disabled in BIOS settings";
+"Нет сопряжённых устройств" = "No Paired Devices";
+"Подключено" = "Connected";
+"Не подключено" = "Not Connected";
+"MAC-адрес:" = "MAC Address:";
+"Тип устройства:" = "Device Type:";
+"Заряд батареи:" = "Battery Level:";
+"Сигнал (RSSI):" = "Signal (RSSI):";
+"Прошивка:" = "Firmware:";
+"ID устройства:" = "Device ID:";
+"Мышь" = "Mouse";
+"Клавиатура" = "Keyboard";
+"Наушники" = "Headphones";
+"Аудиоустройство" = "Audio Device";
+"Геймпад" = "Gamepad";
+"Трекпад" = "Trackpad";
+"Компьютер" = "Computer";
+"Телефон" = "Phone";
+"Периферия" = "Peripheral";
+"Устройство Bluetooth" = "Bluetooth Device";
+
+// Network Interfaces
+"Сетевые интерфейсы" = "Network Interfaces";
+"Основной" = "Primary";
+"Контроллер" = "Controller";
+"Драйвер" = "Driver";
+"Скорость канала" = "Link Speed";
+"IPv4-адрес" = "IPv4 Address";
+"IPv6-адрес" = "IPv6 Address";
+"Маска подсети" = "Subnet Mask";
+"Маршрутизатор" = "Router";
+"DNS-серверы" = "DNS Servers";
+"MAC-адрес" = "MAC Address";
+"Сеть Wi-Fi" = "Wi-Fi Network";
+"Режим Wi-Fi" = "PHY Mode";
+"Канал" = "Channel";
+"Скорость передачи" = "Tx Rate";
+"Сигнал / Шум" = "Signal / Noise";
+"Код страны" = "Country Code";
+
+// Displays
+"Графика и дисплеи" = "Graphics & Displays";
+"Графический процессор, подключённые мониторы и параметры вывода изображения." = "Graphics processor, connected displays, and output parameters.";
+"Подключённые дисплеи" = "Connected Displays";
+"Настройки дисплеев" = "Display Settings";
+"Разрешение" = "Resolution";
+"Интерфейс выглядит как" = "UI Looks like";
+"Основной дисплей" = "Main Display";
+"Видеоповтор" = "Mirror";
+"Статус видеоповтора" = "Mirror Status";
+"В сети" = "Online";
+"Поворот" = "Rotation";
+"Автоматическая настройка яркости" = "Automatically Adjust Brightness";
+"Телевизор" = "Television";
+"Тип подключения" = "Connection Type";
+"Глубина буфера кадра" = "Framebuffer Depth";
+"Серийный номер дисплея" = "Display Serial Number";
+"Тип дисплея" = "Display Type";
+"Тип адаптера" = "Adapter Type";
+"Версия прошивки адаптера" = "Adapter Firmware Version";
+"Датчик освещённости" = "Ambient Brightness Enabled";
+"Частота обновления" = "Refresh Rate";
+"Виртуальное устройство" = "Virtual Device";
+"Физический размер" = "Physical Size";
+"Цветовой профиль" = "Color Profile";
+"Запас яркости HDR" = "HDR Headroom";
+"Интерфейс подключения" = "Interface";
+"Глубина цвета" = "Color Depth";
+"Выкл." = "Off";
+"Вкл." = "On";
+
+// Storage Volumes & EFI
+"Извлечь" = "Eject";
+"Точка монтирования" = "Mount Point";
+"Протокол" = "Protocol";
+"Скрыть детали диска" = "Hide Disk Details";
+"Детали диска и EFI" = "Disk & EFI Details";
+"Чтение параметров диска…" = "Reading disk parameters…";
+"Смонтировать EFI" = "Mount EFI";
+"Отмонтировать EFI" = "Unmount EFI";
+"Тип носителя" = "Medium Type";
+"Скорость шины" = "Bus Speed";
+
+// Added v2.1.0
+"Аудио" = "Audio";
+"Оборудование / Звук" = "Hardware / Sound";
+"Активные устройства вывода и ввода, громкость и параметры аудиоконтроллера." = "Active output and input devices, volume, and audio controller details.";
+"Вывод" = "Output";
+"Ввод" = "Input";
+"Громкость вывода" = "Output Volume";
+"Громкость ввода" = "Input Volume";
+"Нет устройств" = "No Devices";
+"Продукт" = "Product";
+"Кодек" = "Codec";
+"Видеокарта" = "Graphics Card";
+"Устройство" = "Device";
+"Скопировано" = "Copied";
+"Настройки звука" = "Sound Settings";
+"Настройка Audio-MIDI" = "Audio MIDI Setup";
+"Внешние наушники" = "External Headphones";
+"Динамики Mac mini" = "Mac mini Speakers";
+"Встроенные динамики" = "Built-in Speakers";
+"Встроенный микрофон" = "Built-in Microphone";
+"Скорость передачи данных и параметры сетевых интерфейсов." = "Data transfer rates and network interface details.";
+
+// Missing keys fix
+"Bluetooth-устройство" = "Bluetooth Device";
+"Device ID" = "Device ID";
+"Driver" = "Driver";
+"HDR" = "HDR";
+"Manufacturer" = "Manufacturer";
+"True Tone" = "True Tone";
+"Аудиосистема" = "Audio System";
+"Внутренний" = "Internal";
+"Наушники / Гарнитура" = "Headphones / Headset";

@@ -15,6 +15,7 @@
 		A36A181A30BB5E7500995E8E /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 206A190E634A9885F084CF17 /* IOKit.framework */; };
 		A36A181E30BB61D300995E8E /* com.opusiT.MacInfo.FanHelper in CopyFiles */ = {isa = PBXBuildFile; fileRef = A36A180A30BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		A379251230BC1D35002AA5B4 /* build.sh in Resources */ = {isa = PBXBuildFile; fileRef = A379251130BC1D2D002AA5B4 /* build.sh */; };
+		A3F9720830CB342500F564D6 /* IOBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A3F9720730CB342500F564D6 /* IOBluetooth.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -71,6 +72,7 @@
 		A311FB5B30BAE35E009F0B03 /* MacInfoWidgetsExtensionRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacInfoWidgetsExtensionRelease.entitlements; sourceTree = "<group>"; };
 		A36A180A30BB57C100995E8E /* com.opusiT.MacInfo.FanHelper */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = com.opusiT.MacInfo.FanHelper; sourceTree = BUILT_PRODUCTS_DIR; };
 		A379251130BC1D2D002AA5B4 /* build.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = build.sh; sourceTree = "<group>"; };
+		A3F9720730CB342500F564D6 /* IOBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOBluetooth.framework; path = System/Library/Frameworks/IOBluetooth.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -96,6 +98,7 @@
 		DFF4F0A650436929D68CA9E5 /* Exceptions for "MacInfo" folder in "MacInfo" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Info.plist,
 				Tests/MacInfoCoreTests/LocalizationTests.swift,
 				Tests/MacInfoCoreTests/MonitorStartupTests.swift,
 				Tests/MacInfoCoreTests/StorageTests.swift,
@@ -162,6 +165,7 @@
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				14C7E32F997308FC8C54CCD2 /* CoreFoundation.framework in Frameworks */,
+				A3F9720830CB342500F564D6 /* IOBluetooth.framework in Frameworks */,
 				018EA335542C4F98F7BDA9E1 /* IOKit.framework in Frameworks */,
 			);
 		};
@@ -184,6 +188,7 @@
 		8313AD36C4FF6F5785BD2BE7 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				A3F9720730CB342500F564D6 /* IOBluetooth.framework */,
 				8B9DA0428B004CD8E3EE0AE1 /* CoreFoundation.framework */,
 				206A190E634A9885F084CF17 /* IOKit.framework */,
 				A311FB4030BAD843009F0B03 /* WidgetKit.framework */,
@@ -362,7 +367,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 006;
+				CURRENT_PROJECT_VERSION = 007;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -375,6 +380,7 @@
 				ENABLE_RESOURCE_ACCESS_PHOTO_LIBRARY = NO;
 				EXCLUDED_SOURCE_FILE_NAMES = "*Tests.swift";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MacInfo/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = MacInfo;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -390,7 +396,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 2.0.4;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.opusiT.MacInfo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -485,7 +491,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 006;
+				CURRENT_PROJECT_VERSION = 007;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -510,7 +516,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 2.0.4;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.opusiT.MacInfo.MacInfoWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

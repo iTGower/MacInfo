@@ -42,25 +42,16 @@ struct StorageView: View {
                 default: information(disk)
                 }
             }
-            DisclosureGroup(L("Подключённые тома")) {
-                ForEach(monitor.snapshot.disks) { disk in
-                    MetricCard(title: disk.name, icon: "externaldrive", tint: Palette.orange, subtitle: disk.filesystem) {
-                        DetailRow(title: L("Объём тома"), value: Fmt.bytes(disk.total))
-                        Meter(value: disk.percentage, tint: Palette.orange)
-                        DetailRow(title: L("Свободно"), value: Fmt.bytes(disk.free), tint: Palette.green)
-                        Button(L("Открыть в Finder")) { NSWorkspace.shared.open(URL(fileURLWithPath: disk.id)) }.controlSize(.small)
-                    }
-                }
-            }
+            MountedVolumesSection()
             InfoNote(text: L("Тома APFS могут совместно использовать один контейнер. Свободное место показано без учёта пространства, которое macOS может дополнительно освободить из кэша и снимков."))
             Button(L("Открыть Дисковую утилиту"), systemImage: "externaldrive") { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Disk Utility.app")) }
         }.task { await scan() }
-        .task(id: selected) {
-            health = nil
-            guard let id = selected else { return }; readingHealth = true
-            let value = await service.health(disk: id)
-            if selected == id { health = value; readingHealth = false }
-        }
+            .task(id: selected) {
+                health = nil
+                guard let id = selected else { return }; readingHealth = true
+                let value = await service.health(disk: id)
+                if selected == id { health = value; readingHealth = false }
+            }
     }
     private func scan() async {
         guard !scanning else { return }; scanning = true
@@ -198,5 +189,261 @@ struct TrimView: View {
             }
             InfoNote(text: L("TRIM сообщает SSD, какие блоки больше не используются. Статус читается из системного отчёта NVMe. В этой версии приложение показывает доступную информацию и не изменяет конфигурацию драйверов."))
         }
+    }
+}
+
+private struct MountedVolumesSection: View {
+    @State private var volumes: [MountedVolumeCardModel] = []
+    @State private var isExpanded = true
+    
+    var body: some View {
+        DisclosureGroup(L("Подключённые тома"), isExpanded: $isExpanded) {
+            VStack(spacing: 12) {
+                ForEach(volumes) { vol in
+                    MountedVolumeDetailCard(volume: vol, onReload: { Task { await reload() } })
+                }
+            }
+            .padding(.top, 8)
+        }
+        .task { await reload() }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in
+            Task { await reload() }
+        }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in
+            Task { await reload() }
+        }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didRenameVolumeNotification)) { _ in
+            Task { await reload() }
+        }
+    }
+    
+    private func reload() async {
+        volumes = await Task.detached(priority: .userInitiated) {
+            StorageVolumeInspector.collectVolumes()
+        }.value
+    }
+}
+
+private struct MountedVolumeDetailCard: View {
+    let volume: MountedVolumeCardModel
+    let onReload: () -> Void
+    
+    @State private var showHardware = false
+    @State private var hwRows: [StorageDetailRowItem]?
+    @State private var efiInfo: EFIPartitionInfo?
+    @State private var isProcessingEFI = false
+    @State private var isEjecting = false
+    @State private var errorMessage: String?
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: volume.isDiskImage ? "opticaldisc" : (volume.isInternal ? "internaldrive" : "externaldrive"))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Palette.orange)
+                
+                Text(volume.name)
+                    .font(.system(size: 14, weight: .bold))
+                
+                Text(volume.filesystem)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                
+                if let sys = volume.installedSystem {
+                    Text(sys)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Palette.cyan)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Palette.cyan.opacity(0.15)))
+                }
+                
+                Spacer()
+                
+                if volume.isEjectable {
+                    Button {
+                        ejectVolume()
+                    } label: {
+                        HStack(spacing: 4) {
+                            if isEjecting { ProgressView().controlSize(.mini) }
+                            else { Image(systemName: "eject.fill").font(.system(size: 10)) }
+                            Text(L("Извлечь"))
+                        }
+                    }
+                    .controlSize(.small)
+                    .disabled(isEjecting)
+                }
+            }
+            
+            DetailRow(title: L("Точка монтирования"), value: volume.id)
+            if !volume.protocolName.isEmpty {
+                DetailRow(title: L("Протокол"), value: volume.protocolName)
+            }
+            DetailRow(title: L("Объём тома"), value: Fmt.bytes(volume.total))
+            Meter(value: volume.percentage, tint: Palette.orange)
+            DetailRow(title: L("Свободно"), value: Fmt.bytes(volume.free), tint: Palette.green)
+            
+            HStack(spacing: 8) {
+                Button(L("Открыть в Finder")) {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: volume.id))
+                }
+                .controlSize(.small)
+                
+                Button(showHardware ? L("Скрыть детали диска") : L("Детали диска и EFI")) {
+                    showHardware.toggle()
+                    if showHardware { loadHardwareDetails() }
+                }
+                .controlSize(.small)
+            }
+            
+            if showHardware {
+                Divider().opacity(0.3)
+                if let rows = hwRows {
+                    ForEach(rows) { row in
+                        DetailRow(title: localizeHWKey(row.key), value: localizeHWVal(row.value))
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text(L("Чтение параметров диска…"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                
+                if let efi = efiInfo {
+                    Divider().opacity(0.3)
+                    HStack(spacing: 8) {
+                        Text("EFI (\(efi.bsdName))")
+                            .font(.system(size: 12, weight: .medium, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        if let mp = efi.mountPoint {
+                            Button {
+                                NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: mp)
+                            } label: {
+                                Label(L("Показать в Finder"), systemImage: "folder")
+                            }
+                            .controlSize(.small)
+                        }
+                        Button {
+                            toggleEFI(efi)
+                        } label: {
+                            HStack(spacing: 4) {
+                                if isProcessingEFI { ProgressView().controlSize(.mini) }
+                                Text(efi.isMounted ? L("Отмонтировать EFI") : L("Смонтировать EFI"))
+                            }
+                        }
+                        .controlSize(.small)
+                        .disabled(isProcessingEFI)
+                    }
+                }
+            }
+            
+            if let err = errorMessage {
+                Text(err)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.red)
+                    .textSelection(.enabled)
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color(NSColor.controlBackgroundColor).opacity(0.45))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
+        )
+    }
+    
+    private func loadHardwareDetails() {
+        let mp = volume.id
+        Task {
+            async let hw = Task.detached(priority: .userInitiated) {
+                StorageVolumeInspector.inspectHardware(mountPoint: mp)
+            }.value
+            async let efi = Task.detached(priority: .userInitiated) {
+                StorageVolumeInspector.efiPartition(forMountPoint: mp)
+            }.value
+            hwRows = await hw
+            efiInfo = await efi
+        }
+    }
+    
+    private func toggleEFI(_ efi: EFIPartitionInfo) {
+        guard !isProcessingEFI else { return }
+        isProcessingEFI = true
+        errorMessage = nil
+        let mp = volume.id
+        Task {
+            do {
+                if efi.isMounted { try await StorageVolumeInspector.unmountEFI(efi) }
+                else { try await StorageVolumeInspector.mountEFI(efi) }
+            } catch is CancellationError {
+            } catch { errorMessage = error.localizedDescription }
+            efiInfo = await Task.detached(priority: .userInitiated) {
+                StorageVolumeInspector.efiPartition(forMountPoint: mp)
+            }.value
+            isProcessingEFI = false
+        }
+    }
+    
+    private func ejectVolume() {
+        guard !isEjecting else { return }
+        isEjecting = true
+        errorMessage = nil
+        let mp = volume.id
+        Task {
+            do {
+                try await StorageVolumeInspector.eject(mountPoint: mp)
+                onReload()
+            } catch { errorMessage = error.localizedDescription }
+            isEjecting = false
+        }
+    }
+    
+    private func localizeHWKey(_ key: String) -> String {
+        switch key {
+        case "Model": return L("Модель")
+        case "Vendor": return L("Производитель")
+        case "Firmware": return L("Прошивка")
+        case "Serial Number": return L("Серийный номер")
+        case "Medium Type": return L("Тип носителя")
+        case "Bus Speed": return L("Скорость шины")
+        case "TRIM Support": return L("Поддержка TRIM")
+        case "Block Size": return L("Размер блока")
+        default: return key
+        }
+    }
+    
+    private func localizeHWVal(_ val: String) -> String {
+        switch val {
+        case "Yes": return L("Да")
+        case "No": return L("Нет")
+        default: return val
+        }
+    }
+}
+private func localizeHWKey(_ key: String) -> String {
+    switch key {
+    case "Model": return L("Модель")
+    case "Vendor": return L("Производитель")
+    case "Firmware": return L("Прошивка")
+    case "Serial Number": return L("Серийный номер")
+    case "Medium Type": return L("Тип носителя")
+    case "Bus Speed": return L("Скорость шины")
+    case "TRIM Support": return L("Поддержка TRIM")
+    case "Block Size": return L("Размер блока")
+    default: return key
+    }
+}
+
+private func localizeHWVal(_ val: String) -> String {
+    switch val {
+    case "Yes": return L("Да")
+    case "No": return L("Нет")
+    default: return val
     }
 }

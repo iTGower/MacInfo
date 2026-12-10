@@ -2,12 +2,6 @@ name: Build and Release macOS DMG
 
 on:
   push:
-    branches: [ main ]
-    paths-ignore:
-      - 'README*.md'
-      - 'LICENSE'
-      - 'screenshots/**'
-      - '.github/ISSUE_TEMPLATE/**'
     tags:
       - 'v*'
   pull_request:

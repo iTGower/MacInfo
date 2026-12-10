@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Destination: String, CaseIterable, Identifiable {
-    case overview, monitor, optimize, applications, clean, trim, cpu, memory, storage, graphics, battery, cooling, network
+    case overview, monitor, optimize, applications, clean, trim, cpu, memory, storage, graphics, battery, cooling, network, audio, bluetooth
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -18,6 +18,8 @@ enum Destination: String, CaseIterable, Identifiable {
         case .battery: L("Батарея")
         case .cooling: L("Охлаждение")
         case .network: L("Сеть")
+        case .audio: L("Аудио")
+        case .bluetooth: "Bluetooth"
         }
     }
     var icon: String {
@@ -35,6 +37,8 @@ enum Destination: String, CaseIterable, Identifiable {
         case .battery: "battery.75percent"
         case .cooling: "fanblades"
         case .network: "network"
+        case .audio: "speaker.wave.2"
+        case .bluetooth: "wave.3.right"
         }
     }
 }
@@ -73,6 +77,12 @@ struct ContentView: View {
         NSImage(named: "AppIcon") ?? NSApp.applicationIconImage
     }
     
+    private var bluetoothTemplateImage: NSImage {
+        let img = NSImage(named: NSImage.bluetoothTemplateName) ?? NSImage()
+        img.isTemplate = true
+        return img
+    }
+    
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
@@ -91,7 +101,7 @@ struct ContentView: View {
                     sectionLabel(L("УТИЛИТЫ"))
                     ForEach([Destination.optimize, .applications, .clean, .trim]) { navRow($0) }
                     sectionLabel(L("ОБОРУДОВАНИЕ"))
-                    ForEach([Destination.cpu, .memory, .storage, .graphics, .battery, .cooling, .network]) { navRow($0) }
+                    ForEach([Destination.cpu, .memory, .storage, .graphics, .battery, .cooling, .network, .audio, .bluetooth]) { navRow($0) }
                 }
             }.scrollIndicators(.hidden)
             
@@ -126,7 +136,17 @@ struct ContentView: View {
             selectedPage = destination.rawValue
         } label: {
             HStack(spacing: 11) {
-                Image(systemName: destination.icon).font(.system(size: 14)).frame(width: 19)
+                Group {
+                    if destination == .bluetooth {
+                        Image(nsImage: bluetoothTemplateImage)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 14, height: 14)
+                    } else {
+                        Image(systemName: destination.icon).font(.system(size: 14))
+                    }
+                }
+                .frame(width: 19)
                 Text(destination.title).font(.system(size: 12, weight: selection == destination ? .semibold : .regular))
                 Spacer()
                 if selection == destination { Circle().fill(Palette.blue).frame(width: 5, height: 5) }
@@ -181,6 +201,8 @@ struct ContentView: View {
         case .storage: StorageView()
         case .graphics: GraphicsView()
         case .network: NetworkView()
+        case .audio: AudioView()
+        case .bluetooth: BluetoothView()
         case .trim: TrimView()
         case .optimize: StartupView()
         case .applications: ApplicationsView()
