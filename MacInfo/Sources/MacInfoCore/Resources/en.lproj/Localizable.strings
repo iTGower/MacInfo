@@ -551,7 +551,7 @@
 
 "Объекты входа" = "Login items";
 
-"Запускать MacSInfo при входе" = "Launch MacInfo at login";
+"Запускать MacInfo при входе" = "Launch MacInfo at login";
 
 "Разрешите автозапуск MacInfo в настройках macOS." = "Allow MacInfo at login in macOS Settings.";
 
