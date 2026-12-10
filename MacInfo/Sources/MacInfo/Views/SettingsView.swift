@@ -323,6 +323,7 @@ struct MenuMonitorView: View {
 
                         HStack {
                             Button(L("Открыть MacInfo")) {
+                                AppDelegate.closeMenuBarExtra()
                                 NSApp.setActivationPolicy(.regular)
                                 openWindow(id: "main")
                                 NSApp.activate(ignoringOtherApps: true)

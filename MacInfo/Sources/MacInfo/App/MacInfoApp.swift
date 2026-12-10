@@ -119,37 +119,68 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let defaults = UserDefaults.standard
         let startMinimized = defaults.bool(forKey: "startMinimized")
         let showMenuBar = defaults.object(forKey: "showMenuBar") as? Bool ?? true
-        
+
         if startMinimized && showMenuBar {
             NSApp.setActivationPolicy(.accessory)
         } else {
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
         }
-        
+
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleWindowWillClose(_:)),
             name: NSWindow.willCloseNotification,
             object: nil
         )
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleWindowDidBecomeKey(_:)),
+            name: NSWindow.didBecomeKeyNotification,
+            object: nil
+        )
     }
-    
+
     @objc private func handleWindowWillClose(_ notification: Notification) {
         let closingWindow = notification.object as? NSWindow
-        DispatchQueue.main.async {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             let showMenuBar = UserDefaults.standard.object(forKey: "showMenuBar") as? Bool ?? true
             guard showMenuBar else { return }
-            
+
             let hasVisibleWindows = NSApp.windows.contains { window in
-                window != closingWindow &&
-                window.isVisible &&
-                window.level == .normal &&
-                window.canBecomeMain
+                guard window != closingWindow,
+                      window.isVisible,
+                      !window.isMiniaturized,
+                      window.level == .normal,
+                      window.canBecomeMain else { return false }
+                let typeName = String(describing: type(of: window))
+                return !typeName.contains("MenuBarExtra") && !typeName.contains("StatusBar")
             }
-            
+
             if !hasVisibleWindows {
                 NSApp.setActivationPolicy(.accessory)
+            }
+        }
+    }
+
+    @objc private func handleWindowDidBecomeKey(_ notification: Notification) {
+        guard let activeWindow = notification.object as? NSWindow,
+              isMainAppWindow(activeWindow) else { return }
+        AppDelegate.closeMenuBarExtra()
+    }
+
+    private func isMainAppWindow(_ window: NSWindow) -> Bool {
+        guard window.level == .normal, window.canBecomeMain else { return false }
+        let typeName = String(describing: type(of: window))
+        return !typeName.contains("MenuBarExtra") && !typeName.contains("StatusBar")
+    }
+
+    static func closeMenuBarExtra() {
+        for window in NSApp.windows where window.isVisible {
+            let typeName = String(describing: type(of: window))
+            if typeName.contains("MenuBarExtra") || typeName.contains("StatusBar") {
+                window.orderOut(nil)
             }
         }
     }
