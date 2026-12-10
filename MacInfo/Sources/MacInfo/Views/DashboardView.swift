@@ -11,9 +11,10 @@ struct DashboardView: View {
             
             HStack(spacing: 14) {
                 Button {
-                    selectedPage = Destination.monitor.rawValue
+                    let appURL = URL(fileURLWithPath: "/System/Applications/Utilities/System Information.app")
+                    NSWorkspace.shared.open(appURL)
                 } label: {
-                    Text(L("Мониторинг..."))
+                    Text(L("Отчёт о системе..."))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.primary)
                         .padding(.horizontal, 16)
@@ -25,14 +26,31 @@ struct DashboardView: View {
                         )
                 }
                 .buttonStyle(.plain)
-                
-                Button(L("Очистка системы...")) {
-                    selectedPage = Destination.clean.rawValue
+
+                Button {
+                    let urls = [
+                        "x-apple.systempreferences:com.apple.Software-Update-Settings.extension",
+                        "x-apple.systempreferences:com.apple.preferences.softwareupdate"
+                    ].compactMap(URL.init(string:))
+
+                    for url in urls where NSWorkspace.shared.open(url) {
+                        break
+                    }
+                } label: {
+                    Text(L("Обновление ПО..."))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 7)
+                        .background(.primary.opacity(0.12), in: Capsule())
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(.primary.opacity(0.15), lineWidth: 1)
+                        )
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(.plain)
             }
-            
+
             HStack(alignment: .top, spacing: 16) {
                 VStack(spacing: 16) {
                     batteryCard

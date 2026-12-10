@@ -32,10 +32,10 @@ struct DeviceSummaryCard: View {
                         .font(.system(size: 20, weight: .bold))
                     Text(h.os)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.primary.opacity(0.65))
+                        .foregroundStyle(.primary.opacity(0.75))
                     Text("\(h.model) · \(h.architecture)")
                         .font(.system(size: 12))
-                        .foregroundStyle(.primary.opacity(0.45))
+                        .foregroundStyle(.primary.opacity(0.65))
                 }
                 .gridColumnAlignment(.leading)
             }
@@ -83,10 +83,10 @@ struct DeviceSummaryCard: View {
         .padding(.horizontal, 36)
         .frame(maxWidth: 560, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .background(Color.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+                .strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.06), radius: 8, x: 0, y: 2)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
@@ -110,8 +110,8 @@ struct DeviceSummaryCard: View {
     private func caption(_ title: String) -> some View {
         Text(title)
             .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(.secondary)
-            .gridColumnAlignment(.trailing)
+            .foregroundStyle(.primary.opacity(0.55))
+            //.gridColumnAlignment(.trailing)
     }
     
     private func value(_ title: String) -> some View {
@@ -125,14 +125,14 @@ struct DeviceSummaryCard: View {
     private var serialRow: some View {
         HStack(spacing: 8) {
             Text(h.serial.map { revealedSerial ? $0 : "••••••••••••" } ?? "—")
-                .font(.system(size: 13))
+                .font(.system(size: 14))
                 .textSelection(.enabled)
             if h.serial != nil {
                 Button { revealedSerial.toggle() } label: {
-                    Image(systemName: revealedSerial ? "eye.slash" : "eye")
+                    Image(systemName: revealedSerial ? "eye" : "eye.slash")
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary.opacity(0.45))
                 .font(.system(size: 12))
             }
         }
@@ -194,33 +194,35 @@ private struct MacMiniM4Illustration: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(.primary, lineWidth: 5.2)
-                .frame(width: 114, height: 44)
-            
+                .strokeBorder(.primary, lineWidth: 5.5)
+                .frame(width: 85, height: 48)
+
             HStack {
-                HStack(spacing: 6) {
+                HStack(spacing: 4) {
                     Capsule()
                         .fill(.primary)
-                        .frame(width: 3.8, height: 11.5)
+                        .frame(width: 3, height: 12.5)
                     Capsule()
                         .fill(.primary)
-                        .frame(width: 3.8, height: 11.5)
+                        .frame(width: 3, height: 12.5)
                 }
-                
+
                 Spacer()
-                
-                HStack(spacing: 6.5) {
+
+                HStack(spacing: 5) {
                     Circle()
                         .fill(.primary)
-                        .frame(width: 3.8, height: 3.8)
+                        .frame(width: 3, height: 3)
                     Circle()
                         .fill(.primary)
-                        .frame(width: 7.5, height: 7.5)
+                        .frame(width: 6, height: 6)
                 }
             }
-            .padding(.horizontal, 17)
-            .frame(width: 114, height: 44)
+            .padding(.horizontal, 20)
+            .frame(width: 85, height: 48)
+            .offset(y: 4.5)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
     }
 }
+

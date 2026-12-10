@@ -8,7 +8,7 @@ struct SensitiveValue: View {
         HStack {
             Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
             Spacer()
-            Text(value.map { revealed ? $0 : "••••••••" } ?? "—").font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+            Text(value.map { revealed ? $0 : "••••••••" } ?? "—").font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
             if value != nil {
                 Button { revealed.toggle() } label: { Image(systemName: revealed ? "eye.slash" : "eye") }.buttonStyle(.borderless)
                     .help(revealed ? L("Скрыть номер") : L("Показать номер"))
