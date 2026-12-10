@@ -32,11 +32,16 @@ A comprehensive native macOS system telemetry, hardware monitoring, cooling cont
 | :---: | :---: |
 | ![Widgets](screenshots/widgets.png) | ![About](screenshots/about.png) |
 
+| Hardware Details (Apple Silicon) | Hardware Details (Intel / OpenCore) |
+| :---: | :---: |
+| ![Apple Silicon Details](screenshots/features-apple-silicon.png) | ![Intel Details](screenshots/features-intel.png) |
+
 ---
 
 ## Features
 
 * **All-in-One Hardware Dashboard:** Real-time cards for CPU load & top processes, RAM breakdown (App, Wired, Compressed, Cached, Swap), GPU utilization & temperature, Storage capacity, Battery/AC power, and Network throughput.
+* **Deep Hardware Inspection (Audio, Bluetooth, Displays, Network & Storage):** Inspect connected displays (HDR headroom, color depth, VRR, physical size), audio output/input devices & codecs (`AppleALC` / `Layout ID`), Bluetooth controller & paired device battery/RSSI, detailed network interfaces (`Controller`, `Driver`, `Built-in`, `DNS`, masked `IPv6`/`MAC`), and mounted volumes with OS detection (macOS, Windows, Linux), disk eject, and EFI partition mount/unmount controls.
 * **Native macOS Desktop Widgets:** Pin Small, Medium, or Large interactive telemetry widgets (CPU, RAM, SSD) directly to your desktop.
 * **Customizable Menu Bar Monitor:** Pin live metrics directly to your macOS menu bar — including Network speed, Storage, RAM, GPU, FPS, CPU load & temperature, Fan RPM, and Battery — with adjustable polling intervals (down to 2 seconds).
 * **Advanced Cooling & Fan Control:** Switch between **Auto**, **Manual**, and **Custom 4-Point Curve** modes, or apply quick presets (**Silent**, **Balanced**, **Gaming**) while monitoring all thermal sensors.
