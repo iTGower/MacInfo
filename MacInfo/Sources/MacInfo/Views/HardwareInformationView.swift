@@ -24,6 +24,7 @@ struct HardwareInformationView: View {
             DetailRow(title: L("Модель"), value: monitor.hardware.modelName)
             DetailRow(title: L("Идентификатор модели"), value: monitor.hardware.model)
             DetailRow(title: L("Система"), value: monitor.hardware.os)
+            DetailRow(title: L("Загрузчик"), value: monitor.hardware.bootloader)
             SensitiveValue(title: L("Серийный номер"), value: monitor.hardware.serial)
             Text(L("Серийные номера скрыты и не включаются в экспорт отчёта.")).font(.system(size: 10)).foregroundStyle(.green.opacity(0.45))
         }.padding(.top, 12)

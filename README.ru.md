@@ -2,7 +2,7 @@
 
 [English](README.md) | **Русский**
 
-![macOS](https://img.shields.io/badge/macOS-15.0%2B-blue)
+![macOS](https://img.shields.io/badge/macOS-15.6%2B-blue)
 ![Архитектура](https://img.shields.io/badge/arch-arm64%20%7C%20x86__64-lightgrey)
 ![Swift](https://img.shields.io/badge/Swift-6-orange)
 ![Лицензия: MIT](https://img.shields.io/badge/License-MIT-green)
@@ -46,7 +46,7 @@
 
 ## Системные требования
 
-* **ОС:** macOS 15.0 (Sequoia) или новее
+* **ОС:** macOS 15.6 (Sequoia) или новее
 * **Архитектура:** Apple Silicon (M1 / M2 / M3 / M4 и новее) или процессоры Intel
 
 ---

@@ -2,7 +2,7 @@
 
 **English** | [Русский](README.ru.md)
 
-![macOS](https://img.shields.io/badge/macOS-15.0%2B-blue)
+![macOS](https://img.shields.io/badge/macOS-15.6%2B-blue)
 ![Architecture](https://img.shields.io/badge/arch-arm64%20%7C%20x86__64-lightgrey)
 ![Swift](https://img.shields.io/badge/Swift-6-orange)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
@@ -46,7 +46,7 @@ A comprehensive native macOS system telemetry, hardware monitoring, cooling cont
 
 ## System Requirements
 
-* **OS:** macOS 15.0 (Sequoia) or later
+* **OS:** macOS 15.6 (Sequoia) or later
 * **Architecture:** Apple Silicon (M1 / M2 / M3 / M4 and newer) or Intel processors
 
 ---

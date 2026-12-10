@@ -52,6 +52,7 @@ public actor TelemetryReader {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         h.os = "macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion) (\(sysString("kern.osversion") ?? "—"))"
         h.os = reportedOS ?? h.os
+        h.bootloader = BootloaderDetector.detect()
         return h
     }
     
@@ -156,7 +157,7 @@ public actor TelemetryReader {
         tick += 1
         return snapshot
     }
-
+    
     private func readProcesses() -> [ProcessReading] {
         guard let text = SystemCommand.text("/bin/ps", ["-axo", "pid=,pcpu=,rss=,comm="]) else { return [] }
         return text.split(separator: "\n").compactMap { line -> ProcessReading? in
@@ -166,7 +167,7 @@ public actor TelemetryReader {
             return ProcessReading(id: pid, name: name, cpu: cpu, memory: rss * 1024)
         }.sorted { $0.cpu > $1.cpu }
     }
-
+    
     private func readDisks() -> [DiskReading] {
         let keys: Set<URLResourceKey> = [.volumeNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey, .volumeLocalizedFormatDescriptionKey, .volumeIsInternalKey]
         let fm = FileManager.default
@@ -177,7 +178,7 @@ public actor TelemetryReader {
             return DiskReading(id: url.path, name: values.volumeName ?? "Macintosh HD", total: Double(total), free: Double(free), filesystem: values.volumeLocalizedFormatDescription ?? "APFS")
         }
     }
-
+    
     private func sysString(_ key: String) -> String? {
         var buffer = [CChar](repeating: 0, count: 512)
         return ms_sysctl_string(key, &buffer, 512) > 0 ? String(cString: buffer) : nil

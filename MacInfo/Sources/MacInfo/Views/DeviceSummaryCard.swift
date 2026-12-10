@@ -21,60 +21,67 @@ struct DeviceSummaryCard: View {
     }
     
     var body: some View {
-        VStack(spacing: 28) {
-            HStack(spacing: 32) {
+        Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 10) {
+            GridRow(alignment: .center) {
                 DeviceIllustration(modelIdentifier: h.model, modelName: h.modelName)
-                    .frame(width: 130, height: 80)
+                    .frame(width: 124, height: 62)
+                    .gridColumnAlignment(.trailing)
                 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(h.modelName)
-                        .font(.system(size: 26, weight: .bold))
+                        .font(.system(size: 20, weight: .bold))
                     Text(h.os)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.primary.opacity(0.45))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.primary.opacity(0.65))
                     Text("\(h.model) · \(h.architecture)")
                         .font(.system(size: 12))
                         .foregroundStyle(.primary.opacity(0.45))
                 }
+                .gridColumnAlignment(.leading)
             }
-            .frame(maxWidth: .infinity, alignment: .center)
             
-            Grid(horizontalSpacing: 16, verticalSpacing: 10) {
-                GridRow {
-                    caption(processorTitle)
-                    value("\(h.chip) (\(h.coreCount) cores)")
-                }
-                GridRow {
-                    caption(L("Память"))
-                    value(Fmt.bytes(h.memory))
-                }
-                GridRow {
-                    caption(L("Графика"))
-                    value(h.graphics)
-                }
-                GridRow(alignment: .firstTextBaseline) {
-                    caption(displays.count > 1 ? L("Дисплеи") : L("Дисплей"))
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(displays.enumerated()), id: \.offset) { _, display in
-                            value(display)
-                        }
+            Color.clear
+                .frame(height: 14)
+                .gridCellUnsizedAxes([.horizontal, .vertical])
+            
+            GridRow {
+                caption(processorTitle)
+                value("\(h.chip) (\(h.coreCount) cores)")
+            }
+            GridRow {
+                caption(L("Память"))
+                value(Fmt.bytes(h.memory))
+            }
+            GridRow {
+                caption(L("Графика"))
+                value(h.graphics)
+            }
+            GridRow(alignment: .firstTextBaseline) {
+                caption(displays.count > 1 ? L("Дисплеи") : L("Дисплей"))
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Array(displays.enumerated()), id: \.offset) { _, display in
+                        value(display)
                     }
-                    .gridColumnAlignment(.leading)
                 }
-                .id(screenRefreshID)
-                GridRow {
-                    caption(L("Загрузочный диск"))
-                    value(h.startupDisk ?? "Macintosh HD")
-                }
-                GridRow {
-                    caption(L("Серийный номер"))
-                    serialRow
-                }
+                .gridColumnAlignment(.leading)
+            }
+            .id(screenRefreshID)
+            GridRow {
+                caption(L("Загрузочный диск"))
+                value(h.startupDisk ?? "Macintosh HD")
+            }
+            GridRow {
+                caption(L("Серийный номер"))
+                serialRow
+            }
+            GridRow {
+                caption(L("Загрузчик"))
+                value(h.bootloader)
             }
         }
-        .padding(.vertical, 36)
-        .padding(.horizontal, 40)
-        .frame(maxWidth: 640)
+        .padding(.vertical, 32)
+        .padding(.horizontal, 36)
+        .frame(maxWidth: 560, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .background(Color.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
@@ -175,45 +182,45 @@ private struct DeviceIllustration: View {
     
     private func symbolView(_ symbolName: String) -> some View {
         Image(systemName: symbolName)
-            .resizable()
-            .scaledToFit()
-            .fontWeight(.medium)
+            .font(.system(size: 52, weight: .regular))
+            .symbolRenderingMode(.monochrome)
             .foregroundStyle(.primary)
-            .padding(8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
     }
+    
 }
 
 private struct MacMiniM4Illustration: View {
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(.primary, lineWidth: 4.5)
-                .frame(width: 84, height: 32)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(.primary, lineWidth: 5.2)
+                .frame(width: 114, height: 44)
             
             HStack {
-                HStack(spacing: 4.5) {
+                HStack(spacing: 6) {
                     Capsule()
                         .fill(.primary)
-                        .frame(width: 2.8, height: 8.5)
+                        .frame(width: 3.8, height: 11.5)
                     Capsule()
                         .fill(.primary)
-                        .frame(width: 2.8, height: 8.5)
+                        .frame(width: 3.8, height: 11.5)
                 }
                 
                 Spacer()
                 
-                HStack(spacing: 5) {
+                HStack(spacing: 6.5) {
                     Circle()
                         .fill(.primary)
-                        .frame(width: 2.8, height: 2.8)
+                        .frame(width: 3.8, height: 3.8)
                     Circle()
                         .fill(.primary)
-                        .frame(width: 5.5, height: 5.5)
+                        .frame(width: 7.5, height: 7.5)
                 }
             }
-            .padding(.horizontal, 13)
-            .frame(width: 84, height: 32)
+            .padding(.horizontal, 17)
+            .frame(width: 114, height: 44)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
     }
 }
-

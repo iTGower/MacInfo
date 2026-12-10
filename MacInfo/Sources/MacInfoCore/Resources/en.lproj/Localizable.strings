@@ -103,6 +103,7 @@
 "Доступны · IOKit" = "Available · IOKit";
 "Доступных файлов не найдено" = "No accessible files found";
 "Журналы" = "Logs";
+"Загрузчик" = "Bootloader";
 "ЗАГРУЗКА" = "LOAD";
 "ЗАГРУЗКА GPU" = "GPU LOAD";
 "ЗАНЯТО" = "USED";
