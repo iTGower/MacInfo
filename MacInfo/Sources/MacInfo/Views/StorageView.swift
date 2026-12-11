@@ -102,7 +102,7 @@ struct StorageView: View {
                     ForEach(health.attributes) { attribute in
                         DetailRow(title: L10n.translate(attribute.title), value: attribute.unit == "bytes" ? Fmt.bytes(attribute.value) : attribute.unit == "°C" ? Fmt.temperature(attribute.value) : "\(attribute.value.formatted(.number.locale(L10n.locale))) \(attribute.unit)")
                     }
-                    Text(L("Источник: установленный smartctl. Ресурс рассчитан как 100 − Percentage Used и не является гарантией срока службы.")).font(.system(size: 10)).foregroundStyle(.primary.opacity(0.45))
+                    Text(StorageService.smartctlPath != nil ? L("Источник: установленный smartctl. Ресурс рассчитан как 100 − Percentage Used и не является гарантией срока службы.") : L("Источник: нативные сенсоры IOKit / IOHID NAND.")).font(.system(size: 10)).foregroundStyle(.primary.opacity(0.45))
                 } else {
                     InfoNote(text: L("Подробные NVMe SMART доступны через установленный smartctl при разрешённом чтении устройства. Встроенный источник macOS сообщает только общий статус. Отсутствующие значения не заменяются нулями."))
                 }
@@ -239,6 +239,7 @@ private struct MountedVolumeDetailCard: View {
     @State private var isProcessingEFI = false
     @State private var isEjecting = false
     @State private var errorMessage: String?
+    @State private var telemetry: SmartDriveTelemetry?
     
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -261,6 +262,30 @@ private struct MountedVolumeDetailCard: View {
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
                         .background(Capsule().fill(Palette.cyan.opacity(0.15)))
+                }
+
+                if let temp = telemetry?.temperatureCelsius {
+                    let tColor: Color = temp >= 60 ? .red : (temp >= 46 ? Palette.orange : Palette.green)
+                    HStack(spacing: 3) {
+                        Image(systemName: "thermometer.medium").font(.system(size: 9, weight: .bold))
+                        Text("\(temp) °C").font(.system(size: 10, weight: .bold, design: .monospaced))
+                    }
+                    .foregroundStyle(tColor)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(tColor.opacity(0.15)))
+                }
+
+                if let life = telemetry?.lifeRemainingPercent {
+                    let hColor: Color = life <= 20 ? .red : (life <= 50 ? Palette.orange : Palette.green)
+                    HStack(spacing: 3) {
+                        Image(systemName: "heart.fill").font(.system(size: 8, weight: .bold))
+                        Text("\(life)%").font(.system(size: 10, weight: .bold, design: .monospaced))
+                    }
+                    .foregroundStyle(hColor)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(hColor.opacity(0.15)))
                 }
                 
                 Spacer()

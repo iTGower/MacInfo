@@ -731,3 +731,53 @@ enum StorageVolumeInspector {
     }
 
 }
+
+struct SmartDriveTelemetry: Sendable, Equatable {
+    let temperatureCelsius: Int?
+    let lifeRemainingPercent: Int?
+}
+
+extension StorageVolumeInspector {
+    private nonisolated(unsafe) static var smartCache: [String: (ts: Date, data: SmartDriveTelemetry)] = [:]
+
+    nonisolated static func liveSmartTelemetry(forMountPoint mountPoint: String, forceRefresh: Bool = false) -> SmartDriveTelemetry? {
+        if !forceRefresh, let c = smartCache[mountPoint], Date().timeIntervalSince(c.ts) < 6.0 { return c.data }
+        guard let session = DASessionCreate(kCFAllocatorDefault),
+              let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, URL(fileURLWithPath: mountPoint) as CFURL),
+              let bsdPtr = DADiskGetBSDName(disk) else { return nil }
+        let bsd = wholeDiskName(String(cString: bsdPtr))
+        let desc = DADiskCopyDescription(disk) as? [String: Any]
+        let proto = (desc?[kDADiskDescriptionDeviceProtocolKey as String] as? String) ?? ""
+        let isApple = proto.localizedCaseInsensitiveContains("Apple Fabric")
+
+        var temp: Int?
+        var life: Int?
+
+        if let bin = StorageService.smartctlPath {
+            let argSets: [[String]] = (proto == "USB")
+                ? [["-j", "-A", "/dev/\(bsd)"], ["-j", "-A", "-d", "sntrealtek", "/dev/\(bsd)"], ["-j", "-A", "-d", "sntjmicron", "/dev/\(bsd)"], ["-j", "-A", "-d", "sntasmedia", "/dev/\(bsd)"], ["-j", "-A", "-d", "sat", "/dev/\(bsd)"]]
+                : [["-j", "-A", "/dev/\(bsd)"]]
+            for args in argSets {
+                if let data = SystemCommand.data(bin, args, timeout: 6, acceptNonzero: true),
+                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let h = StorageParser.health(json: json) {
+                    if let t = h.temperature { temp = Int(t.rounded()) }
+                    if let rem = h.estimatedRemaining { life = Int(rem.rounded()) }
+                    if temp != nil || life != nil { break }
+                }
+            }
+        }
+
+        if temp == nil || life == nil {
+            if let native = StorageService.nativeIOKitHealth(isAppleInternal: isApple) {
+                if temp == nil, let t = native.temperature { temp = Int(t.rounded()) }
+                if life == nil, let rem = native.estimatedRemaining { life = Int(rem.rounded()) }
+            }
+        }
+
+        guard temp != nil || life != nil else { return nil }
+        let res = SmartDriveTelemetry(temperatureCelsius: temp, lifeRemainingPercent: life)
+        smartCache[mountPoint] = (Date(), res)
+        return res
+    }
+}

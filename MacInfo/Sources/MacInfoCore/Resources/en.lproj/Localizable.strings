@@ -818,3 +818,4 @@
 "Скрыть папки" = "Hide Folders";
 "Анализ размера папок…" = "Analyzing folder sizes…";
 "Крупные папки не найдены" = "No large folders found";
+"Источник: нативные сенсоры IOKit / IOHID NAND." = "Source: native IOKit / IOHID NAND sensors.";
