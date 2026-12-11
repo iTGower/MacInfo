@@ -112,7 +112,16 @@ enum DisplaysInspector {
         }
     }
     
+    private nonisolated(unsafe) static var cachedProfilerOutput: (timestamp: Date, text: String)?
+
+    static func invalidateCache() {
+        cachedProfilerOutput = nil
+    }
+
     private static func runSystemProfiler() -> String {
+        if let cached = cachedProfilerOutput, Date().timeIntervalSince(cached.timestamp) < 15 {
+            return cached.text
+        }
         let task = Process()
         let pipe = Pipe()
         task.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
@@ -122,7 +131,9 @@ enum DisplaysInspector {
         guard (try? task.run()) != nil else { return "" }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         task.waitUntilExit()
-        return String(data: data, encoding: .utf8) ?? ""
+        let result = String(data: data, encoding: .utf8) ?? ""
+        cachedProfilerOutput = (Date(), result)
+        return result
     }
     
     private static func parseProfilerSection(for displayName: String, from rawText: String) -> [DisplayDetailItem] {

@@ -38,7 +38,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .cooling: "fanblades"
         case .network: "network"
         case .audio: "speaker.wave.2"
-        case .bluetooth: "wave.3.right"
+        case .bluetooth: "bluetooth.template"
         }
     }
 }
@@ -162,7 +162,21 @@ struct ContentView: View {
     
     private var chrome: some View {
         HStack(spacing: 9) {
-            Image(systemName: selection.icon).foregroundStyle(.secondary)
+            Group {
+                if selection.icon == "bluetooth.template" {
+                    let img: NSImage = {
+                        let i = NSImage(named: NSImage.bluetoothTemplateName) ?? NSImage()
+                        i.isTemplate = true
+                        return i
+                    }()
+                    Image(nsImage: img)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 12, height: 12)
+                } else {
+                    Image(systemName: selection.icon)
+                }
+            }.foregroundStyle(.secondary)
             Text("MacInfo").foregroundStyle(.tertiary)
             Text("/").foregroundStyle(.quaternary)
             Text(selection.title).foregroundStyle(.secondary)

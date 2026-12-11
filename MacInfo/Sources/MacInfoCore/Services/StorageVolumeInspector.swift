@@ -12,6 +12,8 @@ struct StorageDetailRowItem: Identifiable, Sendable {
 struct EFIPartitionInfo: Equatable, Sendable {
     let bsdName: String
     let mountPoint: String?
+    let openCoreVersion: String?
+    let configPlistPath: String?
     var isMounted: Bool { mountPoint != nil }
 }
 
@@ -27,6 +29,41 @@ struct MountedVolumeCardModel: Identifiable, Sendable {
     let isEjectable: Bool
     let protocolName: String
     let installedSystem: String?
+}
+
+struct FolderSizeItem: Identifiable, Sendable {
+    let id: String
+    let name: String
+    let bytes: Double
+}
+
+struct OpticalDriveItem: Identifiable, Sendable {
+    let id: String
+    let name: String
+    let interconnect: String
+    let firmware: String?
+    let cache: String?
+    let readCapabilities: String?
+    let writeCapabilities: String?
+    let mediaInserted: String?
+}
+
+struct ThunderboltBusItem: Identifiable, Sendable {
+    let id: String
+    let name: String
+    let speed: String?
+    let firmwareVersion: String?
+    let domainUUID: String?
+    let connectedDevices: [ThunderboltDeviceItem]
+}
+
+struct ThunderboltDeviceItem: Identifiable, Sendable {
+    let id: String
+    let name: String
+    let vendor: String?
+    let deviceID: String?
+    let speed: String?
+    let firmware: String?
 }
 
 enum StorageVolumeInspector {
@@ -212,7 +249,29 @@ enum StorageVolumeInspector {
             return nil
         }
         let mounted = (diskutilInfo(efiBSD)?["MountPoint"] as? String).flatMap(nonEmpty)
-        return EFIPartitionInfo(bsdName: efiBSD, mountPoint: mounted)
+        var ocVer: String?
+        var cfgPath: String?
+        if let mp = mounted {
+            let ocDir = URL(fileURLWithPath: mp).appendingPathComponent("EFI/OC")
+            let cfg = ocDir.appendingPathComponent("config.plist")
+            if FileManager.default.fileExists(atPath: cfg.path) {
+                cfgPath = cfg.path
+            }
+            let ocBin = ocDir.appendingPathComponent("OpenCore.efi")
+            if let data = try? Data(contentsOf: ocBin, options: .mappedIfSafe),
+               let text = String(data: data, encoding: .isoLatin1),
+               let range = text.range(of: #"REL-\d{3}-\d{4}-\d{2}-\d{2}|DBG-\d{3}-\d{4}-\d{2}-\d{2}"#, options: .regularExpression) {
+                let raw = String(text[range])
+                let parts = raw.split(separator: "-")
+                if parts.count >= 2, parts[1].count == 3 {
+                    let digits = Array(parts[1])
+                    ocVer = "OpenCore \(digits[0]).\(digits[1]).\(digits[2]) (\(parts[0]))"
+                } else {
+                    ocVer = raw
+                }
+            }
+        }
+        return EFIPartitionInfo(bsdName: efiBSD, mountPoint: mounted, openCoreVersion: ocVer, configPlistPath: cfgPath)
     }
     
     nonisolated static func mountEFI(_ efi: EFIPartitionInfo) async throws {
@@ -519,4 +578,156 @@ enum StorageVolumeInspector {
             throw EFIError(errorDescription: (msg?.isEmpty == false) ? msg : "\(path) failed (\(process.terminationStatus))")
         }
     }
+
+    nonisolated static func topLargestFolders(atMountPoint mountPoint: String) -> [FolderSizeItem] {
+        let targetPath = (mountPoint == "/") ? FileManager.default.homeDirectoryForCurrentUser.path : mountPoint
+        let targetURL = URL(fileURLWithPath: targetPath)
+        guard let children = try? FileManager.default.contentsOfDirectory(
+            at: targetURL,
+            includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
+            options: [.skipsHiddenFiles]
+        ) else { return [] }
+
+        var results: [FolderSizeItem] = []
+        let skipNames: Set<String> = ["Library", "System", "Volumes", "private", "dev", "cores", ".Spotlight-V100", ".Trashes"]
+
+        for child in children {
+            if mountPoint == "/" && skipNames.contains(child.lastPathComponent) { continue }
+            guard let vals = try? child.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+                  vals.isDirectory == true, vals.isSymbolicLink != true else { continue }
+            let out = run("/usr/bin/du -sk \"\(child.path)\" 2>/dev/null")
+            if let kbStr = out.split(whereSeparator: \.isWhitespace).first, let kb = Double(kbStr), kb > 1024 {
+                results.append(FolderSizeItem(id: child.path, name: child.lastPathComponent, bytes: kb * 1024))
+            }
+        }
+        return Array(results.sorted { $0.bytes > $1.bytes }.prefix(5))
+    }
+
+
+    private nonisolated(unsafe) static var cachedBusInfo: (timestamp: Date, optical: [OpticalDriveItem], tb: [ThunderboltBusItem])?
+
+    nonisolated static func invalidateBusCache() {
+        cachedBusInfo = nil
+    }
+
+    nonisolated static func collectOpticalAndThunderbolt() -> (optical: [OpticalDriveItem], tb: [ThunderboltBusItem]) {
+        if let cached = cachedBusInfo, Date().timeIntervalSince(cached.timestamp) < 15 {
+            return (cached.optical, cached.tb)
+        }
+        let optical = parseOpticalDrives()
+        let tb = parseThunderboltBuses()
+        cachedBusInfo = (Date(), optical, tb)
+        return (optical, tb)
+    }
+
+    nonisolated static func ejectOpticalTray() async {
+        await Task.detached(priority: .userInitiated) {
+            _ = run("/usr/bin/drutil tray eject 2>/dev/null")
+        }.value
+    }
+
+    nonisolated private static func parseOpticalDrives() -> [OpticalDriveItem] {
+        guard let root = profilerJSON("SPDiscBurningDataType"),
+              let items = root["SPDiscBurningDataType"] as? [[String: Any]] else { return [] }
+
+        return items.enumerated().map { idx, d in
+            let name = (d["_name"] as? String) ?? "Optical Drive"
+            let bus = (d["device_interconnect"] as? String) ?? "—"
+            let fw = d["device_firmware"] as? String
+            let cache = d["device_cache"] as? String
+            let cdWrite = (d["device_cdwrite"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let dvdWrite = (d["device_dvdwrite"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let bdWrite = (d["device_bdwrite"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let writeCaps = [cdWrite, dvdWrite, bdWrite].compactMap { $0 }.filter { !$0.isEmpty && $0 != "-" }.joined(separator: ", ")
+
+            let cdRead = (d["device_cdread"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let dvdRead = (d["device_dvdread"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let bdRead = (d["device_bdread"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let readCaps = [cdRead, dvdRead, bdRead].compactMap { $0 }.filter { !$0.isEmpty && $0 != "-" }.joined(separator: ", ")
+
+            var media: String?
+            if let m = d["device_media"] as? [[String: Any]], let first = m.first {
+                let mType = (first["media_type"] as? String) ?? (first["_name"] as? String)
+                let blank = first["media_blank"] as? String
+                if let mType, !mType.isEmpty {
+                    media = blank == "spdisc_yes" ? "\(mType) (Blank)" : mType
+                }
+            }
+
+            return OpticalDriveItem(
+                id: "optical-\(idx)-\(name)",
+                name: name,
+                interconnect: bus,
+                firmware: fw,
+                cache: cache,
+                readCapabilities: readCaps.isEmpty ? nil : readCaps,
+                writeCapabilities: writeCaps.isEmpty ? nil : writeCaps,
+                mediaInserted: media
+            )
+        }
+    }
+
+    nonisolated private static func parseThunderboltBuses() -> [ThunderboltBusItem] {
+        guard let root = profilerJSON("SPThunderboltDataType"),
+              let items = root["SPThunderboltDataType"] as? [[String: Any]] else { return [] }
+
+        return items.enumerated().map { idx, bus in
+            let rawName = (bus["_name"] as? String) ?? "Thunderbolt Bus"
+            let name = rawName.replacingOccurrences(of: "thunderboltusb4_bus_", with: "Thunderbolt / USB4 · Bus ")
+                .replacingOccurrences(of: "thunderbolt_bus_", with: "Thunderbolt · Bus ")
+            let fw = bus["firmware_version_key"] as? String
+            let uuid = bus["domain_uuid_key"] as? String
+            var speed: String?
+            if let receptacle = bus["receptacle_1_tag"] as? [String: Any],
+               let linkSpeed = receptacle["current_speed_key"] as? String {
+                speed = linkSpeed
+            } else if let s = bus["current_speed_key"] as? String {
+                speed = s
+            }
+
+            var connected: [ThunderboltDeviceItem] = []
+            if let children = bus["_items"] as? [[String: Any]] {
+                for (cIdx, child) in children.enumerated() {
+                    let devName = (child["_name"] as? String) ?? "Thunderbolt Device"
+                    let vendor = child["vendor_name_key"] as? String
+                    let devID = child["device_id_key"] as? String
+                    let devSpeed = child["current_speed_key"] as? String
+                    let devFW = child["firmware_version_key"] as? String
+                    connected.append(
+                        ThunderboltDeviceItem(
+                            id: "tb-dev-\(idx)-\(cIdx)-\(devName)",
+                            name: devName,
+                            vendor: vendor,
+                            deviceID: devID,
+                            speed: devSpeed,
+                            firmware: devFW
+                        )
+                    )
+                }
+            }
+
+            return ThunderboltBusItem(
+                id: "tb-bus-\(idx)-\(name)",
+                name: name,
+                speed: speed,
+                firmwareVersion: fw,
+                domainUUID: uuid,
+                connectedDevices: connected
+            )
+        }
+    }
+
+    nonisolated private static func profilerJSON(_ dataType: String) -> [String: Any]? {
+        let proc = Process()
+        let pipe = Pipe()
+        proc.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
+        proc.arguments = [dataType, "-json"]
+        proc.standardOutput = pipe
+        proc.standardError = FileHandle.nullDevice
+        guard (try? proc.run()) != nil else { return nil }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        proc.waitUntilExit()
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+
 }

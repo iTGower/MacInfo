@@ -30,7 +30,8 @@ struct MacInfoApp: App {
                        .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
                        .frame(minWidth: 1060, minHeight: 740)
                        .containerBackground(.ultraThinMaterial, for: .window)
-                       .task { monitor.start() }
+                       .task { monitor.start()
+                    AppUpdateChecker.shared.checkIfNeeded() }
                        .onAppear {
                            WidgetCenter.shared.reloadAllTimelines()
                            hideUnusedMenus()
