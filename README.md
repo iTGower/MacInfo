@@ -38,7 +38,7 @@ A comprehensive native macOS system telemetry, hardware monitoring, cooling cont
 
 ---
 
-### What's New in v2.2.0
+### What's New in v2.3.0
 - **Interactive Hardware Controls:** Toggle Bluetooth power and connect/disconnect devices, switch DNS presets & flush DNS cache, monitor live Ping/Jitter & reveal Wi-Fi passwords, control Audio Mute/Balance/Sample Rate & Mic Loopback.
 - **Storage & Hackintosh Tools:** Scan top-5 largest folders on any volume, detect OpenCore version & open `config.plist` on mounted EFI partitions, and inspect Optical Drives (`CD/DVD/BD`) and `Thunderbolt / USB4` buses.
 - **Multi-Format Export & Auto-Updates:** Export reports in `.md`, `.json`, or `.txt` with optional serial/MAC/IP redaction (`⌘⇧E`), and check for new releases directly via GitHub Releases.
