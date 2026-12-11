@@ -71,37 +71,54 @@ private func audioDeviceIOCallback(
     
     var maxPeak: Float = 0.0
     
-    withUnsafePointer(to: inInputData.pointee.mBuffers) { buffersBufferPtr in
-        for i in 0..<numBuffers {
-            let buffer = buffersBufferPtr[i]
-            guard let mData = buffer.mData else { continue }
-            let byteSize = Int(buffer.mDataByteSize)
-            guard byteSize > 0 else { continue }
-            
-            let samplesCountFloat = byteSize / MemoryLayout<Float32>.size
-            if samplesCountFloat > 0 {
-                let samples = mData.assumingMemoryBound(to: Float32.self)
-                var localMax: Float = 0.0
-                for j in 0..<min(samplesCountFloat, 512) {
-                    let sample = abs(samples[j])
-                    if !sample.isNaN && !sample.isInfinite && sample > localMax {
-                        localMax = sample
-                    }
-                }
-                if localMax > maxPeak { maxPeak = localMax }
+    var streamDesc = AudioStreamBasicDescription()
+    var descSize = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
+    var descAddr = AudioObjectPropertyAddress(
+        mSelector: kAudioDevicePropertyStreamFormat,
+        mScope: kAudioDevicePropertyScopeInput,
+        mElement: kAudioObjectPropertyElementMain
+    )
+    let hasDesc = AudioObjectGetPropertyData(inDevice, &descAddr, 0, nil, &descSize, &streamDesc) == noErr
+    let isFloat = hasDesc ? ((streamDesc.mFormatFlags & kAudioFormatFlagIsFloat) != 0) : true
+    let bitsPerChannel = hasDesc ? Int(streamDesc.mBitsPerChannel) : 32
+
+    let bufferList = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: inInputData))
+    for buffer in bufferList {
+        guard let mData = buffer.mData else { continue }
+        let byteSize = Int(buffer.mDataByteSize)
+        guard byteSize > 0 else { continue }
+
+        if isFloat && bitsPerChannel == 32 {
+            let count = min(byteSize / MemoryLayout<Float32>.size, 512)
+            let samples = mData.assumingMemoryBound(to: Float32.self)
+            for j in 0..<count {
+                let s = abs(samples[j])
+                if !s.isNaN && !s.isInfinite && s > maxPeak { maxPeak = s }
             }
-            
-            let samplesCountInt32 = byteSize / MemoryLayout<Int32>.size
-            if maxPeak == 0.0 && samplesCountInt32 > 0 {
-                let samples = mData.assumingMemoryBound(to: Int32.self)
-                var localMax: Float = 0.0
-                for j in 0..<min(samplesCountInt32, 512) {
-                    let sample = Float(abs(samples[j])) / Float(Int32.max)
-                    if !sample.isNaN && !sample.isInfinite && sample > localMax {
-                        localMax = sample
-                    }
-                }
-                if localMax > maxPeak { maxPeak = localMax }
+        } else if !isFloat && bitsPerChannel == 16 {
+            let count = min(byteSize / MemoryLayout<Int16>.size, 512)
+            let samples = mData.assumingMemoryBound(to: Int16.self)
+            for j in 0..<count {
+                let s = Float(abs(Int32(samples[j]))) / 32768.0
+                if s > maxPeak { maxPeak = s }
+            }
+        } else if !isFloat && bitsPerChannel == 24 {
+            let bytes = mData.assumingMemoryBound(to: UInt8.self)
+            let count = min(byteSize / 3, 512)
+            for j in 0..<count {
+                let offset = j * 3
+                let raw = (Int32(Int8(bitPattern: bytes[offset + 2])) << 16)
+                    | (Int32(bytes[offset + 1]) << 8)
+                    | Int32(bytes[offset])
+                let s = Float(abs(raw)) / 8388608.0
+                if s > maxPeak { maxPeak = s }
+            }
+        } else {
+            let count = min(byteSize / MemoryLayout<Int32>.size, 512)
+            let samples = mData.assumingMemoryBound(to: Int32.self)
+            for j in 0..<count {
+                let s = Float(abs(Int64(samples[j]))) / 2147483648.0
+                if s > maxPeak { maxPeak = s }
             }
         }
     }
@@ -138,6 +155,13 @@ class AudioDeviceManager: ObservableObject {
     private var isUpdatingFromSystem = false
     
     @Published var inputLevel: Float = 0.0
+    @Published var outputMuted: Bool = false
+    @Published var inputMuted: Bool = false
+    @Published var outputBalance: Float = 0.5
+    @Published var hasBalanceControl: Bool = false
+    @Published var availableSampleRates: [Double] = []
+    @Published var currentSampleRate: Double = 0
+    @Published var isLoopbackActive: Bool = false
     @Published var isInputTabActive: Bool = false {
         didSet {
             sharedLevelContainer.isInputActive = isInputTabActive
@@ -160,6 +184,7 @@ class AudioDeviceManager: ObservableObject {
                 setActiveDevice(selectedOutputDeviceID, isInput: false)
             }
             updateVolumeFromSystem(isInput: false)
+        refreshExtendedAudioControls()
         }
     }
     
@@ -170,6 +195,7 @@ class AudioDeviceManager: ObservableObject {
                 setActiveDevice(selectedInputDeviceID, isInput: true)
             }
             updateVolumeFromSystem(isInput: true)
+        refreshExtendedAudioControls()
             
             Task {
                 startAudioCapture(for: selectedInputDeviceID)
@@ -215,7 +241,9 @@ class AudioDeviceManager: ObservableObject {
         isUpdatingFromSystem = false
         
         updateVolumeFromSystem(isInput: false)
+        refreshExtendedAudioControls()
         updateVolumeFromSystem(isInput: true)
+        refreshExtendedAudioControls()
         setupSystemListeners()
         
         if selectedInputDeviceID != 0 {
@@ -238,8 +266,9 @@ class AudioDeviceManager: ObservableObject {
     // MARK: - Audio Capture Control
     
     private func startAudioCapture(for deviceID: AudioObjectID) {
-        captureTask?.cancel()
-        
+        stopAudioCapture()
+        guard deviceID != 0 else { return }
+
         captureTask = Task {
             let status = AVCaptureDevice.authorizationStatus(for: .audio)
             if status == .notDetermined {
@@ -252,8 +281,6 @@ class AudioDeviceManager: ObservableObject {
                 print("Microphone access is denied in Mac System Settings.")
                 return
             }
-            stopAudioCapture()
-            guard deviceID != 0 else { return }
             
             monitoredDeviceID = deviceID
             sharedLevelContainer.value = 0.0
@@ -324,6 +351,7 @@ class AudioDeviceManager: ObservableObject {
     
     /// Triggering an action in SwiftUI when navigating to the "Log Out" tab
     func deactivateInputTab() {
+        stopMicLoopback()
         guard isInputTabActive else { return }
         isInputTabActive = false
         captureTask?.cancel()
@@ -397,7 +425,9 @@ class AudioDeviceManager: ObservableObject {
         isUpdatingFromSystem = false
         
         updateVolumeFromSystem(isInput: false)
+        refreshExtendedAudioControls()
         updateVolumeFromSystem(isInput: true)
+        refreshExtendedAudioControls()
     }
     
     func updateVolumeFromSystem(isInput: Bool) {
@@ -561,5 +591,179 @@ class AudioDeviceManager: ObservableObject {
         
         _ = AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &propertyAddress, 0, nil, dataSize, &deviceID)
     }
-}
 
+    // MARK: - Mute, Sample Rate, Balance & Mic Loopback
+
+    private var loopbackEngine: AVAudioEngine?
+
+    func refreshExtendedAudioControls() {
+        if selectedOutputDeviceID != 0 {
+            outputMuted = getMute(for: selectedOutputDeviceID, isInput: false)
+            let bal = getBalance(for: selectedOutputDeviceID)
+            hasBalanceControl = (bal != nil)
+            outputBalance = bal ?? 0.5
+        }
+        if selectedInputDeviceID != 0 {
+            inputMuted = getMute(for: selectedInputDeviceID, isInput: true)
+        }
+        let activeID = selectedOutputDeviceID != 0 ? selectedOutputDeviceID : selectedInputDeviceID
+        if activeID != 0 {
+            currentSampleRate = getSampleRate(for: activeID)
+            availableSampleRates = getAvailableSampleRates(for: activeID)
+        }
+    }
+
+    func refreshSampleRates(isInput: Bool) {
+        let devID = isInput ? selectedInputDeviceID : selectedOutputDeviceID
+        guard devID != 0 else { return }
+        currentSampleRate = getSampleRate(for: devID)
+        availableSampleRates = getAvailableSampleRates(for: devID)
+    }
+
+    func toggleMute(isInput: Bool) {
+        let devID = isInput ? selectedInputDeviceID : selectedOutputDeviceID
+        guard devID != 0 else { return }
+        let next = !(isInput ? inputMuted : outputMuted)
+        setMute(next, for: devID, isInput: isInput)
+        if isInput { inputMuted = next } else { outputMuted = next }
+    }
+
+    func setOutputBalance(_ value: Float) {
+        let clamped = min(max(value, 0.0), 1.0)
+        outputBalance = clamped
+        guard selectedOutputDeviceID != 0 else { return }
+        var addr = AudioObjectPropertyAddress(
+            mSelector: AudioObjectPropertySelector(kAudioHardwareServiceDeviceProperty_VirtualMainBalance),
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var val = clamped
+        let size = UInt32(MemoryLayout<Float32>.size)
+        AudioObjectSetPropertyData(selectedOutputDeviceID, &addr, 0, nil, size, &val)
+    }
+
+    func setSampleRate(_ rate: Double, isInput: Bool) {
+        let devID = isInput ? selectedInputDeviceID : selectedOutputDeviceID
+        guard devID != 0 else { return }
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyNominalSampleRate,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var val = Float64(rate)
+        let size = UInt32(MemoryLayout<Float64>.size)
+        if AudioObjectSetPropertyData(devID, &addr, 0, nil, size, &val) == noErr {
+            currentSampleRate = rate
+        }
+    }
+
+    func toggleMicLoopback() {
+        if isLoopbackActive {
+            stopMicLoopback()
+        } else {
+            startMicLoopback()
+        }
+    }
+
+    private func startMicLoopback() {
+        stopMicLoopback()
+        let engine = AVAudioEngine()
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { return }
+        engine.connect(input, to: engine.mainMixerNode, format: format)
+        engine.mainMixerNode.outputVolume = 0.85
+        do {
+            try engine.start()
+            loopbackEngine = engine
+            isLoopbackActive = true
+        } catch {
+            isLoopbackActive = false
+        }
+    }
+
+    func stopMicLoopback() {
+        loopbackEngine?.stop()
+        loopbackEngine = nil
+        isLoopbackActive = false
+    }
+
+    private func getMute(for deviceID: AudioObjectID, isInput: Bool) -> Bool {
+        let scope = isInput ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyMute,
+            mScope: scope,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var muted: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        if AudioObjectGetPropertyData(deviceID, &addr, 0, nil, &size, &muted) == noErr {
+            return muted != 0
+        }
+        return false
+    }
+
+    private func setMute(_ muted: Bool, for deviceID: AudioObjectID, isInput: Bool) {
+        let scope = isInput ? kAudioDevicePropertyScopeInput : kAudioDevicePropertyScopeOutput
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyMute,
+            mScope: scope,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var val: UInt32 = muted ? 1 : 0
+        let size = UInt32(MemoryLayout<UInt32>.size)
+        AudioObjectSetPropertyData(deviceID, &addr, 0, nil, size, &val)
+    }
+
+    private func getBalance(for deviceID: AudioObjectID) -> Float? {
+        var addr = AudioObjectPropertyAddress(
+            mSelector: AudioObjectPropertySelector(kAudioHardwareServiceDeviceProperty_VirtualMainBalance),
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        guard AudioObjectHasProperty(deviceID, &addr) else { return nil }
+        var bal: Float32 = 0
+        var size = UInt32(MemoryLayout<Float32>.size)
+        guard AudioObjectGetPropertyData(deviceID, &addr, 0, nil, &size, &bal) == noErr else { return nil }
+        return bal
+    }
+
+    private func getSampleRate(for deviceID: AudioObjectID) -> Double {
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyNominalSampleRate,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var rate: Float64 = 0
+        var size = UInt32(MemoryLayout<Float64>.size)
+        AudioObjectGetPropertyData(deviceID, &addr, 0, nil, &size, &rate)
+        return rate
+    }
+
+    private func getAvailableSampleRates(for deviceID: AudioObjectID) -> [Double] {
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyAvailableNominalSampleRates,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(deviceID, &addr, 0, nil, &size) == noErr, size > 0 else { return [] }
+        let count = Int(size) / MemoryLayout<AudioValueRange>.size
+        var ranges = [AudioValueRange](repeating: AudioValueRange(), count: count)
+        guard AudioObjectGetPropertyData(deviceID, &addr, 0, nil, &size, &ranges) == noErr else { return [] }
+
+        let standard: [Double] = [44100, 48000, 88200, 96000, 176400, 192000]
+        var supported: Set<Double> = []
+        for r in ranges {
+            if r.mMinimum == r.mMaximum {
+                supported.insert(r.mMinimum)
+            } else {
+                for s in standard where s >= r.mMinimum && s <= r.mMaximum {
+                    supported.insert(s)
+                }
+            }
+        }
+        return supported.sorted()
+    }
+
+}

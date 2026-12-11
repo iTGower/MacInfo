@@ -11,7 +11,21 @@ struct MetricCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 9) {
-                Image(systemName: icon)
+                Group {
+                    if icon == "bluetooth.template" {
+                        let img: NSImage = {
+                            let i = NSImage(named: NSImage.bluetoothTemplateName) ?? NSImage()
+                            i.isTemplate = true
+                            return i
+                        }()
+                        Image(nsImage: img)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 14, height: 14)
+                    } else {
+                        Image(systemName: icon)
+                    }
+                }
                     .foregroundStyle(tint)
                     .font(.system(size: 14, weight: .semibold))
                 Text(L10n.translate(title))

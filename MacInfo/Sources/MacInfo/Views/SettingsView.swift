@@ -8,6 +8,8 @@ struct SettingsView: View {
     @AppStorage("language") private var language = L10n.defaultLanguage
     @AppStorage("showMenuBar") private var showMenuBar = true
     @AppStorage("startMinimized") private var startMinimized = false
+    @AppStorage("autoCheckUpdates") private var autoCheckUpdates = true
+    @StateObject private var updater = AppUpdateChecker.shared
     @AppStorage("menuMetrics") private var menuMetrics = MenuBarConfiguration.defaultEncoded
     @State private var launchAtLogin = false
     
@@ -20,20 +22,39 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 // Карточка с иконкой и версией
                 settingsCard {
-                    HStack(spacing: 14) {
-                        Image(nsImage: appIcon)
-                            .resizable()
-                            .interpolation(.high)
-                            .scaledToFit()
-                            .frame(width: 44, height: 44)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("MacInfo")
-                                .font(.system(size: 20, weight: .semibold))
-                            Text(L("Версия \(AppInfo.version)"))
-                                .font(.system(size: 11))
-                                .foregroundStyle(.primary.opacity(0.45))
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 14) {
+                            Image(nsImage: appIcon)
+                                .resizable()
+                                .interpolation(.high)
+                                .scaledToFit()
+                                .frame(width: 44, height: 44)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("MacInfo")
+                                    .font(.system(size: 20, weight: .semibold))
+                                Text(L("Версия \(AppInfo.version)"))
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.primary.opacity(0.45))
+                            }
+                            Spacer()
+
+                            Button {
+                                updater.checkNow()
+                            } label: {
+                                HStack(spacing: 6) {
+                                    if case .checking = updater.state {
+                                        ProgressView().controlSize(.mini)
+                                    } else {
+                                        Image(systemName: "arrow.triangle.2.circlepath")
+                                    }
+                                    Text(L("Проверить обновления"))
+                                }
+                            }
+                            .controlSize(.small)
+                            .disabled(updater.state == .checking)
                         }
-                        Spacer()
+
+                        UpdateStatusBanner(updater: updater)
                     }
                 }
                 
@@ -75,6 +96,8 @@ struct SettingsView: View {
                             
                             Toggle(L("Запускать свёрнутым в строку меню"), isOn: $startMinimized)
                                 .disabled(!showMenuBar)
+
+                            Toggle(L("Автоматически проверять обновления"), isOn: $autoCheckUpdates)
                         }
                         .toggleStyle(LeadingLabelSwitchStyle())
                     }
@@ -350,3 +373,48 @@ struct MenuMonitorView: View {
                     }
                 }
             }
+
+struct UpdateStatusBanner: View {
+    @ObservedObject var updater: AppUpdateChecker
+
+    var body: some View {
+        switch updater.state {
+        case .idle, .checking:
+            EmptyView()
+        case .upToDate:
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                Text(L("Установлена последняя версия"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+            }
+        case let .updateAvailable(version, downloadURL, pageURL):
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .foregroundStyle(.green)
+                Text(String(format: L("Доступна новая версия %@"), version))
+                    .font(.system(size: 12, weight: .medium))
+                Spacer()
+                Button(L("Скачать .dmg")) {
+                    NSWorkspace.shared.open(downloadURL)
+                }
+                .controlSize(.small)
+                .buttonStyle(.borderedProminent)
+
+                Button(L("Релиз")) {
+                    NSWorkspace.shared.open(pageURL)
+                }
+                .controlSize(.small)
+            }
+        case .failed:
+            HStack(spacing: 6) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                Text(L("Не удалось проверить обновления"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}

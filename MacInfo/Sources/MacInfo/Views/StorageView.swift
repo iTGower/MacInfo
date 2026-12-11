@@ -43,6 +43,7 @@ struct StorageView: View {
                 }
             }
             MountedVolumesSection()
+            PeripheralBusesSection()
             InfoNote(text: L("Тома APFS могут совместно использовать один контейнер. Свободное место показано без учёта пространства, которое macOS может дополнительно освободить из кэша и снимков."))
             Button(L("Открыть Дисковую утилиту"), systemImage: "externaldrive") { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Disk Utility.app")) }
         }.task { await scan() }
@@ -225,6 +226,10 @@ private struct MountedVolumesSection: View {
 }
 
 private struct MountedVolumeDetailCard: View {
+    @State private var showFolders = false
+    @State private var largeFolders: [FolderSizeItem]?
+    @State private var isScanningFolders = false
+    
     let volume: MountedVolumeCardModel
     let onReload: () -> Void
     
@@ -294,7 +299,53 @@ private struct MountedVolumeDetailCard: View {
                     if showHardware { loadHardwareDetails() }
                 }
                 .controlSize(.small)
+
+                Button(showFolders ? L("Скрыть папки") : L("Крупные папки")) {
+                showFolders.toggle()
+                if showFolders && largeFolders == nil { scanFolders() }
             }
+            .controlSize(.small)
+        }
+        
+        if showFolders {
+            Divider().opacity(0.3)
+            if isScanningFolders {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(L("Анализ размера папок…"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+            } else if let folders = largeFolders {
+                if folders.isEmpty {
+                    Text(L("Крупные папки не найдены"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(folders) { folder in
+                        HStack(spacing: 8) {
+                            Image(systemName: "folder.fill")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Palette.orange)
+                            Text(folder.name)
+                                .font(.system(size: 12))
+                                .lineLimit(1)
+                            Spacer()
+                            Text(Fmt.bytes(folder.bytes))
+                                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                            Button {
+                                NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: folder.id)
+                            } label: {
+                                Image(systemName: "arrow.up.forward.square")
+                                    .font(.system(size: 11))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
             
             if showHardware {
                 Divider().opacity(0.3)
@@ -317,7 +368,23 @@ private struct MountedVolumeDetailCard: View {
                         Text("EFI (\(efi.bsdName))")
                             .font(.system(size: 12, weight: .medium, design: .monospaced))
                             .foregroundStyle(.secondary)
+                        if let ocVer = efi.openCoreVersion {
+                            Text(ocVer)
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(.green)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(Color.green.opacity(0.15)))
+                        }
                         Spacer()
+                        if let cfg = efi.configPlistPath {
+                            Button {
+                                NSWorkspace.shared.open(URL(fileURLWithPath: cfg))
+                            } label: {
+                                Label("config.plist", systemImage: "doc.text")
+                            }
+                            .controlSize(.small)
+                        }
                         if let mp = efi.mountPoint {
                             Button {
                                 NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: mp)
@@ -339,85 +406,97 @@ private struct MountedVolumeDetailCard: View {
                     }
                 }
             }
-            
+
             if let err = errorMessage {
-                Text(err)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.red)
-                    .textSelection(.enabled)
+                    Text(err)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.red)
+                        .textSelection(.enabled)
+                }
+            }
+                .padding(14)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color(NSColor.controlBackgroundColor).opacity(0.45))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Color.primary.opacity(0.07), lineWidth: 1)
+                )
+        }
+        
+        private func scanFolders() {
+            guard !isScanningFolders else { return }
+            isScanningFolders = true
+            let mp = volume.id
+            Task {
+                largeFolders = await Task.detached(priority: .userInitiated) {
+                    StorageVolumeInspector.topLargestFolders(atMountPoint: mp)
+                }.value
+                isScanningFolders = false
             }
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color(NSColor.controlBackgroundColor).opacity(0.45))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
-        )
-    }
-    
-    private func loadHardwareDetails() {
-        let mp = volume.id
-        Task {
-            async let hw = Task.detached(priority: .userInitiated) {
-                StorageVolumeInspector.inspectHardware(mountPoint: mp)
-            }.value
-            async let efi = Task.detached(priority: .userInitiated) {
-                StorageVolumeInspector.efiPartition(forMountPoint: mp)
-            }.value
-            hwRows = await hw
-            efiInfo = await efi
+        
+        private func loadHardwareDetails() {
+            let mp = volume.id
+            Task {
+                async let hw = Task.detached(priority: .userInitiated) {
+                    StorageVolumeInspector.inspectHardware(mountPoint: mp)
+                }.value
+                async let efi = Task.detached(priority: .userInitiated) {
+                    StorageVolumeInspector.efiPartition(forMountPoint: mp)
+                }.value
+                hwRows = await hw
+                efiInfo = await efi
+            }
         }
-    }
-    
-    private func toggleEFI(_ efi: EFIPartitionInfo) {
-        guard !isProcessingEFI else { return }
-        isProcessingEFI = true
-        errorMessage = nil
-        let mp = volume.id
-        Task {
-            do {
-                if efi.isMounted { try await StorageVolumeInspector.unmountEFI(efi) }
-                else { try await StorageVolumeInspector.mountEFI(efi) }
-            } catch is CancellationError {
-            } catch { errorMessage = error.localizedDescription }
-            efiInfo = await Task.detached(priority: .userInitiated) {
-                StorageVolumeInspector.efiPartition(forMountPoint: mp)
-            }.value
-            isProcessingEFI = false
+        
+        private func toggleEFI(_ efi: EFIPartitionInfo) {
+            guard !isProcessingEFI else { return }
+            isProcessingEFI = true
+            errorMessage = nil
+            let mp = volume.id
+            Task {
+                do {
+                    if efi.isMounted { try await StorageVolumeInspector.unmountEFI(efi) }
+                    else { try await StorageVolumeInspector.mountEFI(efi) }
+                } catch is CancellationError {
+                } catch { errorMessage = error.localizedDescription }
+                efiInfo = await Task.detached(priority: .userInitiated) {
+                    StorageVolumeInspector.efiPartition(forMountPoint: mp)
+                }.value
+                isProcessingEFI = false
+            }
         }
-    }
-    
-    private func ejectVolume() {
-        guard !isEjecting else { return }
-        isEjecting = true
-        errorMessage = nil
-        let mp = volume.id
-        Task {
-            do {
-                try await StorageVolumeInspector.eject(mountPoint: mp)
-                onReload()
-            } catch { errorMessage = error.localizedDescription }
-            isEjecting = false
+        
+        private func ejectVolume() {
+            guard !isEjecting else { return }
+            isEjecting = true
+            errorMessage = nil
+            let mp = volume.id
+            Task {
+                do {
+                    try await StorageVolumeInspector.eject(mountPoint: mp)
+                    onReload()
+                } catch { errorMessage = error.localizedDescription }
+                isEjecting = false
+            }
         }
-    }
-    
-    private func localizeHWKey(_ key: String) -> String {
-        switch key {
-        case "Model": return L("Модель")
-        case "Vendor": return L("Производитель")
-        case "Firmware": return L("Прошивка")
-        case "Serial Number": return L("Серийный номер")
-        case "Medium Type": return L("Тип носителя")
-        case "Bus Speed": return L("Скорость шины")
-        case "TRIM Support": return L("Поддержка TRIM")
-        case "Block Size": return L("Размер блока")
-        default: return key
+        
+        private func localizeHWKey(_ key: String) -> String {
+            switch key {
+            case "Model": return L("Модель")
+            case "Vendor": return L("Производитель")
+            case "Firmware": return L("Прошивка")
+            case "Serial Number": return L("Серийный номер")
+            case "Medium Type": return L("Тип носителя")
+            case "Bus Speed": return L("Скорость шины")
+            case "TRIM Support": return L("Поддержка TRIM")
+            case "Block Size": return L("Размер блока")
+            default: return key
+            }
         }
-    }
-    
+        
     private func localizeHWVal(_ val: String) -> String {
         switch val {
         case "Yes": return L("Да")
@@ -426,24 +505,170 @@ private struct MountedVolumeDetailCard: View {
         }
     }
 }
-private func localizeHWKey(_ key: String) -> String {
-    switch key {
-    case "Model": return L("Модель")
-    case "Vendor": return L("Производитель")
-    case "Firmware": return L("Прошивка")
-    case "Serial Number": return L("Серийный номер")
-    case "Medium Type": return L("Тип носителя")
-    case "Bus Speed": return L("Скорость шины")
-    case "TRIM Support": return L("Поддержка TRIM")
-    case "Block Size": return L("Размер блока")
-    default: return key
-    }
-}
 
-private func localizeHWVal(_ val: String) -> String {
-    switch val {
-    case "Yes": return L("Да")
-    case "No": return L("Нет")
-    default: return val
+private struct PeripheralBusesSection: View {
+    @State private var opticalDrives: [OpticalDriveItem] = []
+    @State private var thunderboltBuses: [ThunderboltBusItem] = []
+    @State private var isEjectingTray = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if !opticalDrives.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "opticaldiscdrive.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.orange)
+                    Text(L("Оптические приводы (CD / DVD)"))
+                        .font(.system(size: 14, weight: .semibold))
+                    Spacer()
+                    Button {
+                        guard !isEjectingTray else { return }
+                        isEjectingTray = true
+                        Task {
+                            await StorageVolumeInspector.ejectOpticalTray()
+                            StorageVolumeInspector.invalidateBusCache()
+                            reload()
+                            isEjectingTray = false
+                        }
+                    } label: {
+                        Label(L("Извлечь диск"), systemImage: "eject.fill")
+                    }
+                    .controlSize(.small)
+                    .disabled(isEjectingTray)
+                }
+
+                ForEach(opticalDrives) { drive in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(drive.name)
+                                .font(.system(size: 13, weight: .bold))
+                            Spacer()
+                            Text(drive.interconnect)
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(.secondary)
+                        }
+                        Divider().opacity(0.3)
+                        if let media = drive.mediaInserted {
+                            DetailRow(title: L("Вставленный диск"), value: media)
+                        } else {
+                            DetailRow(title: L("Вставленный диск"), value: L("Нет диска"))
+                        }
+                        if let fw = drive.firmware, !fw.isEmpty {
+                            DetailRow(title: L("Прошивка"), value: fw)
+                        }
+                        if let cache = drive.cache, !cache.isEmpty {
+                            DetailRow(title: L("Буфер / Кэш"), value: cache)
+                        }
+                        if let readCaps = drive.readCapabilities {
+                            DetailRow(title: L("Чтение"), value: readCaps)
+                        }
+                        if let writeCaps = drive.writeCapabilities {
+                            DetailRow(title: L("Запись"), value: writeCaps)
+                        }
+                    }
+                    .padding(14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color(NSColor.controlBackgroundColor).opacity(0.45))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Color.primary.opacity(0.07), lineWidth: 1)
+                    )
+                }
+            }
+
+            if !thunderboltBuses.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "bolt.horizontal.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.cyan)
+                    Text("Thunderbolt / USB4")
+                        .font(.system(size: 14, weight: .semibold))
+                    Spacer()
+                    Button {
+                        StorageVolumeInspector.invalidateBusCache()
+                        reload()
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                ForEach(thunderboltBuses) { bus in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            Text(bus.name)
+                                .font(.system(size: 13, weight: .bold))
+                            if let speed = bus.speed, !speed.isEmpty {
+                                Text(speed)
+                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                    .foregroundStyle(Palette.cyan)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Capsule().fill(Palette.cyan.opacity(0.15)))
+                            }
+                            Spacer()
+                            if let fw = bus.firmwareVersion, !fw.isEmpty {
+                                Text("FW \(fw)")
+                                    .font(.system(size: 11, design: .monospaced))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+
+                        if bus.connectedDevices.isEmpty {
+                            Text(L("Устройства не подключены"))
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Divider().opacity(0.3)
+                            ForEach(bus.connectedDevices) { dev in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        Text(dev.name)
+                                            .font(.system(size: 12, weight: .semibold))
+                                        Spacer()
+                                        if let s = dev.speed, !s.isEmpty {
+                                            Text(s)
+                                                .font(.system(size: 11, design: .monospaced))
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    if let vendor = dev.vendor, !vendor.isEmpty {
+                                        let idStr = dev.deviceID.map { " (\($0))" } ?? ""
+                                        DetailRow(title: L("Производитель"), value: "\(vendor)\(idStr)")
+                                    }
+                                    if let devFW = dev.firmware, !devFW.isEmpty {
+                                        DetailRow(title: L("Прошивка"), value: devFW)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .padding(14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color(NSColor.controlBackgroundColor).opacity(0.45))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Color.primary.opacity(0.07), lineWidth: 1)
+                    )
+                }
+            }
+        }
+        .task { reload() }
+    }
+
+    private func reload() {
+        Task {
+            let res = await Task.detached(priority: .utility) {
+                StorageVolumeInspector.collectOpticalAndThunderbolt()
+            }.value
+            self.opticalDrives = res.optical
+            self.thunderboltBuses = res.tb
+        }
     }
 }

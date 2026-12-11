@@ -51,6 +51,16 @@ struct BluetoothView: View {
                     .font(.system(size: 14, weight: .bold))
                 
                 Spacer()
+
+                if viewModel.hasHardware {
+                    Toggle("", isOn: Binding(
+                        get: { viewModel.isPoweredOn },
+                        set: { viewModel.setPower($0) }
+                    ))
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .labelsHidden()
+                }
                 
                 if viewModel.isLoading {
                     ProgressView()
@@ -168,6 +178,32 @@ struct BluetoothView: View {
             
             if let ids = viewModel.controllerInfo.vendorProductIDs, !ids.isEmpty {
                 controllerDetailRow(label: L("ID устройства"), value: ids, monospaced: true)
+            }
+
+            Divider().opacity(0.3)
+
+            HStack(spacing: 10) {
+                Button {
+                    viewModel.restartBluetoothDaemon()
+                } label: {
+                    HStack(spacing: 5) {
+                        if viewModel.isRestartingDaemon {
+                            ProgressView().controlSize(.mini)
+                        } else {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                        }
+                        Text(L("Перезапустить службу"))
+                    }
+                }
+                .controlSize(.small)
+                .disabled(viewModel.isRestartingDaemon)
+
+                Button(L("Настройки Bluetooth"), systemImage: "gear") {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+                .controlSize(.small)
             }
         }
         .padding(14)
@@ -293,6 +329,21 @@ struct BluetoothView: View {
                                 .foregroundColor(.secondary)
                         }
                         .padding(.trailing, 4)
+                    }
+
+                    if viewModel.isPoweredOn && item.address != "—" {
+                        Button {
+                            viewModel.toggleConnection(for: item)
+                        } label: {
+                            if viewModel.busyDeviceIDs.contains(item.address) {
+                                ProgressView().controlSize(.mini)
+                            } else {
+                                Text(item.isConnected ? L("Отключить") : L("Подключить"))
+                                    .font(.system(size: 11, weight: .medium))
+                            }
+                        }
+                        .controlSize(.small)
+                        .disabled(viewModel.busyDeviceIDs.contains(item.address))
                     }
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .bold))

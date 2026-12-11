@@ -113,13 +113,6 @@ final class MonitorStore: ObservableObject {
     }
 
     func exportReport() {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = "MacInfo-report.txt"
-        panel.allowedContentTypes = [.plainText]
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let s = snapshot
-        let lines = [L("MacInfo · Отчёт о системе"), L("Дата: \(Fmt.date(s.date))"), L("Модель: \(hardware.modelName) (\(hardware.model))"), L("Система: \(hardware.os)"), L("Процессор: \(hardware.chip)"), L("Ядра: \(hardware.coreCount)"), "CPU: \(Fmt.percent(s.cpu.usage))", L("Память: \(Fmt.bytes(s.memory.used)) / \(Fmt.bytes(s.memory.total))"), L("Графика: \(hardware.graphics)"), "GPU: \(Fmt.percent(s.gpu))", L("Батарея: \(s.battery.present ? Fmt.percent(s.battery.percentage) : L("Отсутствует"))"), L("Состояние батареи: \(Fmt.percent(s.battery.health))"), L("Циклы: \(s.battery.cycles)"), "", L("Температуры:")] + s.temperatures.map { "\($0.name) [\($0.key)]: \(Fmt.temperature($0.value))" } + ["", L("Вентиляторы:")] + s.fans.map { "\($0.name): \(Int($0.current)) RPM" }
-        do { try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8) }
-        catch { NSAlert(error: error).runModal() }
+        SystemReportExporter.export(hardware: hardware, snapshot: snapshot)
     }
 }

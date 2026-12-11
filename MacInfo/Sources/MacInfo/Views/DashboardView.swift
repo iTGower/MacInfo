@@ -49,6 +49,22 @@ struct DashboardView: View {
                         )
                 }
                 .buttonStyle(.plain)
+
+                Button {
+                    monitor.exportReport()
+                } label: {
+                    Text(L("Экспорт отчёта..."))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 7)
+                        .background(.primary.opacity(0.12), in: Capsule())
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(.primary.opacity(0.15), lineWidth: 1)
+                        )
+                }
+                .buttonStyle(.plain)
             }
 
             HStack(alignment: .top, spacing: 16) {
@@ -212,6 +228,7 @@ struct DashboardView: View {
                 Text(L("Управление охлаждением: macOS")).font(.system(size: 9)).foregroundStyle(.primary.opacity(0.45))
             }
         }
+
 }
 
 struct LaptopIllustration: View {
