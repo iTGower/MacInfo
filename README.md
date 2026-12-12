@@ -2,11 +2,11 @@
 
 **English** | [Русский](README.ru.md)
 
-![macOS](https://shields.io)
-![Architecture](https://shields.io)
-![Swift](https://shields.io)
-![License: MIT](https://shields.io)
-[![Build Status](https://github.com)](https://github.com)
+![macOS](https://img.shields.io/badge/macOS-15.6%2B-blue)
+![Architecture](https://img.shields.io/badge/arch-arm64%20%7C%20x86__64-lightgrey)
+![Swift](https://img.shields.io/badge/Swift-6-orange)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Build Status](https://github.com/iTGower/MacInfo/actions/workflows/build.yml/badge.svg)](https://github.com/iTGower/MacInfo/actions/workflows/build.yml)
 
 **Your Mac. At a glance. All data stays on your Mac.**
 A comprehensive native macOS system telemetry, hardware monitoring, cooling control, and maintenance suite featuring a modern translucent glass interface and customizable menu bar widgets.
