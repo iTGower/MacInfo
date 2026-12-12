@@ -2,11 +2,11 @@
 
 [English](README.md) | **Русский**
 
-![macOS](https://shields.io)
+![macOS](https://shields.io15.6%2B-blue)
 ![Architecture](https://shields.io)
 ![Swift](https://shields.io)
-![License: MIT](https://shields.io)
-[![Build Status](https://github.com)](https://github.com)
+[![License: MIT](https://shields.io)](LICENSE)
+[![Build Status](https://github.comMacInfo/actions/workflows/build.yml/badge.svg)](https://github.comMacInfo/actions/workflows/build.yml)
 
 **Ваш Mac. С первого взгляда. Все данные остаются на вашем Mac.**
 Комплексный нативный центр мониторинга оборудования, системной телеметрии, управления охлаждением и обслуживания macOS с полупрозрачным стеклянным интерфейсом и настраиваемыми виджетами в строке меню.
