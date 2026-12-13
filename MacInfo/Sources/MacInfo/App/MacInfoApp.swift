@@ -88,7 +88,7 @@ struct MacInfoApp: App {
         .windowResizability(.contentSize)
         .defaultPosition(.center)
         MenuBarExtra(isInserted: $showMenuBar) {
-            MenuMonitorView().environmentObject(monitor).environment(\.locale, L10n.locale).id(language)
+            CompactMenuPopoverView().environmentObject(monitor).environment(\.locale, L10n.locale).id(language)
         } label: {
             MetricMenuLabel(encodedMetrics: menuMetrics)
                 .environmentObject(monitor)
@@ -179,12 +179,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func closeMenuBarExtra() {
         for window in NSApp.windows where window.isVisible {
             let typeName = String(describing: type(of: window))
-            if typeName.contains("MenuBarExtra") || typeName.contains("StatusBar") {
-                window.orderOut(nil)
-            }
+            guard typeName.contains("MenuBarExtra"),
+                  !typeName.contains("StatusBar"),
+                  window.level != .statusBar else { continue }
+            window.orderOut(nil)
         }
     }
-    
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag {
             NSApp.setActivationPolicy(.regular)
@@ -192,9 +193,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         return true
     }
-    
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
-    
+
     static func confirmAndRestart() {
         DispatchQueue.main.async {
             let alert = NSAlert()
@@ -203,18 +204,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert.informativeText = L("Чтобы обновить системные пункты меню macOS, требуется перезапуск MacInfo.")
             alert.addButton(withTitle: L("Перезапустить"))
             alert.addButton(withTitle: L("Позже"))
-            
+
             if alert.runModal() == .alertFirstButtonReturn {
                 restartApp()
             }
         }
     }
-    
+
     static func restartApp() {
         let bundleURL = Bundle.main.bundleURL
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/sh")
-        
+
         if bundleURL.pathExtension == "app" {
             task.arguments = ["-c", "sleep 0.3 && open -n \"$1\"", "--", bundleURL.path]
         } else if let executableURL = Bundle.main.executableURL {
@@ -222,7 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             return
         }
-        
+
         try? task.run()
         NSApp.terminate(nil)
     }

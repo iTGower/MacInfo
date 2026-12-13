@@ -81,6 +81,9 @@ final class MonitorStore: ObservableObject {
     }
 
     private func syncWidget(with s: SystemSnapshot) {
+        let gpuTemp = Self.maxSensorValue(in: s.temperatures, matching: ["gpu", "gfx", "radeon", "tg0"])
+        let ssdTemp = Self.maxSensorValue(in: s.temperatures, matching: ["ssd", "nvme", "nand", "disk", "drive", "smart", "th0"])
+
         let widgetData = WidgetSnapshot(
             updatedAt: s.date,
             cpuUsage: s.cpu.usage,
@@ -89,6 +92,8 @@ final class MonitorStore: ObservableObject {
             memoryTotalText: Fmt.bytes(s.memory.total),
             gpuUsage: s.gpu,
             cpuTemperature: s.cpuTemperature,
+            gpuTemperature: gpuTemp,
+            ssdTemperature: ssdTemp,
             diskPercentage: s.disks.first?.percentage,
             diskFreeText: s.disks.first.map { Fmt.bytes($0.free) } ?? "—",
             networkDownloadText: Fmt.rate(s.network.download),
@@ -107,6 +112,21 @@ final class MonitorStore: ObservableObject {
         }
     }
 
+    private static func maxSensorValue<S: Sequence>(in sensors: S, matching keywords: [String]) -> Double?
+    where S.Element: Identifiable, S.Element.ID: CustomStringConvertible {
+        let values: [Double] = sensors.compactMap { sensor in
+            let key = sensor.id.description.lowercased()
+            guard keywords.contains(where: { key.contains($0) }) else { return nil }
+            for child in Mirror(reflecting: sensor).children where child.label == "value" {
+                if let val = child.value as? Double, val > 0, val < 130 {
+                    return val
+                }
+            }
+            return nil
+        }
+        return values.max()
+    }
+
     private func append(_ value: Double, to points: inout [MetricPoint], date: Date) {
         points.append(MetricPoint(date: date, value: value))
         if points.count > 90 { points.removeFirst(points.count - 90) }
@@ -116,3 +136,4 @@ final class MonitorStore: ObservableObject {
         SystemReportExporter.export(hardware: hardware, snapshot: snapshot)
     }
 }
+

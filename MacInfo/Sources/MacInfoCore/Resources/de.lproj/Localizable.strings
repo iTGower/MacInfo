@@ -825,3 +825,23 @@
 "Крупные папки не найдены" = "Keine großen Ordner gefunden";
 "Источник: нативные сенсоры IOKit / IOHID NAND." = "Quelle: native IOKit- / IOHID-NAND-Sensoren.";
 "Layout ID" = "Layout-ID";
+
+"Монитор" = "Monitor";
+"Открытые" = "Geöffnet";
+"Фоновые" = "Hintergrund";
+"Ручной режим" = "Manuell";
+"Всё в норме" = "Alles gut";
+"Всего ОЗУ" = "Physisch";
+"Занято" = "Belegt";
+"Температуры" = "Temperaturen";
+"Процессы" = "Prozesse";
+"Закрыть" = "Beenden";
+"Сейчас" = "Aktuell";
+"Целевая скорость" = "Zielgeschwindigkeit";
+"При выходе из приложения или перегреве управление вернётся в авторежим." = "Kehrt beim Beenden oder bei Überhitzung in den Automatikmodus zurück.";
+"Мониторинг системы" = "Aktivitätsanzeige";
+"Системные настройки" = "Systemeinstellungen";
+
+"Версия" = "Version";
+"ч" = "Std";
+"мин" = "Min";

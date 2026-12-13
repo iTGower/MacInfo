@@ -137,8 +137,38 @@ final class FanControlStore: ObservableObject {
         sync(fans: fans, maxTemp: maxTemp, forceAutoReset: true)
     }
     
+    @Published var manualFanTargets: [Int: Int] = [:]
+
+    func setManualTarget(fanIndex: Int, rpm: Int) {
+        _ = ensureHelperRegistered()
+        manualFanTargets[fanIndex] = rpm
+        sendSpeedToHelper(fanIndex: fanIndex, targetRpm: rpm, isManual: true)
+    }
+
+    func setManualTargets(_ targets: [Int: Int]) {
+        _ = ensureHelperRegistered()
+        manualFanTargets = targets
+        for (idx, rpm) in targets.sorted(by: { $0.key < $1.key }) {
+            sendSpeedToHelper(fanIndex: idx, targetRpm: rpm, isManual: true)
+        }
+    }
+
+    func clearManualTargets(fanCount: Int) {
+        manualFanTargets.removeAll()
+        controlMode = .auto
+        resetAllFansToAuto(fanCount: max(1, fanCount))
+    }
+
     func sync(fans: [FanReading], maxTemp: Double, forceAutoReset: Bool = false) {
         guard !fans.isEmpty else { return }
+        if !manualFanTargets.isEmpty && !forceAutoReset {
+            for (smcIndex, _) in fans.enumerated() {
+                if let target = manualFanTargets[smcIndex] {
+                    sendSpeedToHelper(fanIndex: smcIndex, targetRpm: target, isManual: true)
+                }
+            }
+            return
+        }
         if controlMode == .auto && !forceAutoReset {
             return
         }

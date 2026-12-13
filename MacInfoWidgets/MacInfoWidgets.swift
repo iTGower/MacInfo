@@ -15,16 +15,14 @@ struct MacInfoEntry: TimelineEntry {
     let data: WidgetSnapshot
 }
 
-// Автономный сборщик реальных системных показателей внутри песочницы виджета
 enum WidgetSystemReader {
     static func readCurrent() -> WidgetSnapshot {
         let external = WidgetSnapshot.load()
-        
         let cpu = external?.cpuUsage ?? readCPUUsage()
         let mem = readMemory()
         let disk = readDisk()
         let battery = readBattery()
-        
+
         return WidgetSnapshot(
             updatedAt: .now,
             cpuUsage: cpu,
@@ -33,6 +31,8 @@ enum WidgetSystemReader {
             memoryTotalText: formatBytes(mem.total),
             gpuUsage: external?.gpuUsage,
             cpuTemperature: external?.cpuTemperature,
+            gpuTemperature: external?.gpuTemperature,
+            ssdTemperature: external?.ssdTemperature,
             diskPercentage: disk.percentage,
             diskFreeText: formatBytes(disk.free),
             networkDownloadText: external?.networkDownloadText ?? "—",
@@ -43,7 +43,7 @@ enum WidgetSystemReader {
             language: external?.language
         )
     }
-    
+
     private static func readMemory() -> (used: UInt64, total: UInt64, percentage: Double) {
         let total = ProcessInfo.processInfo.physicalMemory
         var stats = vm_statistics64()
@@ -64,7 +64,7 @@ enum WidgetSystemReader {
         let pct = total > 0 ? (Double(used) / Double(total)) * 100.0 : 0
         return (used, total, min(100, max(0, pct)))
     }
-    
+
     private static func readCPUUsage() -> Double? {
         var numCPUs: natural_t = 0
         var cpuInfo: processor_info_array_t?
@@ -74,7 +74,7 @@ enum WidgetSystemReader {
         defer {
             vm_deallocate(mach_task_self_, vm_address_t(bitPattern: info), vm_size_t(numCPUInfo) * vm_size_t(MemoryLayout<integer_t>.size))
         }
-        
+
         var totalUser: UInt64 = 0
         var totalSystem: UInt64 = 0
         var totalIdle: UInt64 = 0
@@ -88,7 +88,7 @@ enum WidgetSystemReader {
         guard totalTicks > 0 else { return nil }
         return (Double(totalUser + totalSystem) / Double(totalTicks)) * 100.0
     }
-    
+
     private static func readDisk() -> (free: UInt64, percentage: Double) {
         let url = URL(fileURLWithPath: "/")
         guard let values = try? url.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]),
@@ -100,7 +100,7 @@ enum WidgetSystemReader {
         let pct = (Double(used) / Double(total)) * 100.0
         return (free, pct)
     }
-    
+
     private static func readBattery() -> (present: Bool, percentage: Double) {
         guard let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let sources = IOPSCopyPowerSourcesList(snapshot)?.takeRetainedValue() as? [CFTypeRef],
@@ -112,7 +112,7 @@ enum WidgetSystemReader {
         }
         return (true, (Double(current) / Double(maxCap)) * 100.0)
     }
-    
+
     private static func formatBytes(_ bytes: UInt64) -> String {
         let formatter = ByteCountFormatter()
         formatter.allowedUnits = [.useGB, .useTB]
@@ -125,11 +125,11 @@ struct MacInfoProvider: TimelineProvider {
     func placeholder(in context: Context) -> MacInfoEntry {
         MacInfoEntry(date: .now, data: .placeholder)
     }
-    
+
     func getSnapshot(in context: Context, completion: @escaping (MacInfoEntry) -> Void) {
         completion(MacInfoEntry(date: .now, data: WidgetSystemReader.readCurrent()))
     }
-    
+
     func getTimeline(in context: Context, completion: @escaping (Timeline<MacInfoEntry>) -> Void) {
         let current = WidgetSystemReader.readCurrent()
         let entry = MacInfoEntry(date: .now, data: current)
@@ -137,25 +137,29 @@ struct MacInfoProvider: TimelineProvider {
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
     }
 }
-
 struct MacInfoWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     var entry: MacInfoEntry
-    
+
     private func tr(_ key: String) -> String {
         L10n.translate(key, language: entry.data.language ?? "system")
     }
-    
+
     private func percentText(_ value: Double?) -> String {
         guard let value else { return "—" }
-        return "\(Int(value.rounded()))%"
+        return String(Int(value.rounded())) + "%"
     }
-    
-    private var tempText: String {
-        guard let t = entry.data.cpuTemperature else { return "—" }
-        return "\(Int(t.rounded()))°"
+
+    private func tempText(_ value: Double?) -> String {
+        guard let value else { return "—" }
+        return String(Int(value.rounded())) + "°"
     }
-    
+
+    private var fanText: String? {
+        guard let fan = entry.data.fanSpeed else { return nil }
+        return String(fan) + " rpm"
+    }
+
     var body: some View {
         switch family {
         case .systemSmall:
@@ -166,39 +170,43 @@ struct MacInfoWidgetEntryView: View {
             mediumView
         }
     }
-    
-    // Малый виджет (2x2)
+
     private var smallView: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 5) {
                 Image(systemName: "waveform.path.ecg")
                     .foregroundStyle(.blue)
                 Text("MacInfo")
                     .font(.system(size: 12, weight: .semibold))
+                Spacer()
+                Text(tempText(entry.data.cpuTemperature))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.orange)
+                    .monospacedDigit()
             }
-            
-            Spacer()
-            
-            VStack(alignment: .leading, spacing: 8) {
+
+            Spacer(minLength: 0)
+
+            VStack(alignment: .leading, spacing: 7) {
                 metricRow(title: "CPU", value: percentText(entry.data.cpuUsage), progress: (entry.data.cpuUsage ?? 0) / 100, color: .blue)
                 metricRow(title: "RAM", value: percentText(entry.data.memoryPercentage), progress: (entry.data.memoryPercentage ?? 0) / 100, color: .purple.opacity(0.45))
-                HStack {
-                    Text(entry.data.batteryPresent ? tr("Батарея") : tr("Свободно SSD"))
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text(entry.data.batteryPresent ? percentText(entry.data.batteryPercentage) : entry.data.diskFreeText)
-                        .font(.system(size: 11, weight: .semibold))
-                        .monospacedDigit()
+
+                VStack(alignment: .leading, spacing: 2) {
+                    compactChip(symbol: "arrow.down", text: entry.data.networkDownloadText, color: .green)
+                    compactChip(symbol: "arrow.up", text: entry.data.networkUploadText, color: .cyan)
                 }
             }
         }
         .padding(14)
     }
-    
-    // Средний виджет (4x2)
+
     private var mediumView: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let ssdTitle = "SSD (" + entry.data.diskFreeText + ")"
+        let cpuTempLabel = "CPU " + tempText(entry.data.cpuTemperature)
+        let gpuTempLabel = "GPU " + tempText(entry.data.gpuTemperature)
+        let ssdTempLabel = "SSD " + tempText(entry.data.ssdTemperature)
+
+        return VStack(alignment: .leading, spacing: 9) {
             HStack {
                 HStack(spacing: 6) {
                     Image(systemName: "waveform.path.ecg")
@@ -211,14 +219,14 @@ struct MacInfoWidgetEntryView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
             }
-            
-            Grid(horizontalSpacing: 14, verticalSpacing: 10) {
+
+            Grid(horizontalSpacing: 14, verticalSpacing: 8) {
                 GridRow {
                     metricRow(title: "CPU", value: percentText(entry.data.cpuUsage), progress: (entry.data.cpuUsage ?? 0) / 100, color: .blue)
                     metricRow(title: "RAM", value: percentText(entry.data.memoryPercentage), progress: (entry.data.memoryPercentage ?? 0) / 100, color: .purple.opacity(0.45))
                 }
                 GridRow {
-                    metricRow(title: "SSD (\(entry.data.diskFreeText))", value: percentText(entry.data.diskPercentage), progress: (entry.data.diskPercentage ?? 0) / 100, color: .orange)
+                    metricRow(title: ssdTitle, value: percentText(entry.data.diskPercentage), progress: (entry.data.diskPercentage ?? 0) / 100, color: .orange)
                     if entry.data.batteryPresent {
                         metricRow(title: tr("Батарея"), value: percentText(entry.data.batteryPercentage), progress: (entry.data.batteryPercentage ?? 0) / 100, color: .green)
                     } else {
@@ -226,13 +234,30 @@ struct MacInfoWidgetEntryView: View {
                     }
                 }
             }
+
+            Divider()
+
+            HStack(spacing: 10) {
+                compactChip(symbol: "thermometer.medium", text: cpuTempLabel, color: .orange)
+                if entry.data.gpuTemperature != nil {
+                    compactChip(symbol: "thermometer.medium", text: gpuTempLabel, color: .orange)
+                }
+                if entry.data.ssdTemperature != nil {
+                    compactChip(symbol: "thermometer.medium", text: ssdTempLabel, color: .orange)
+                }
+                Spacer(minLength: 0)
+                compactChip(symbol: "arrow.down", text: entry.data.networkDownloadText, color: .green)
+                compactChip(symbol: "arrow.up", text: entry.data.networkUploadText, color: .cyan)
+            }
         }
         .padding(14)
     }
-    
-    // Большой виджет (4x4)
     private var largeView: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let ramTitle = "RAM (" + entry.data.memoryUsedText + " / " + entry.data.memoryTotalText + ")"
+        let ssdTitle = "SSD (" + String(format: tr("%@ свободно"), entry.data.diskFreeText) + ")"
+        let coresText = String(ProcessInfo.processInfo.activeProcessorCount)
+
+        return VStack(alignment: .leading, spacing: 11) {
             HStack {
                 HStack(spacing: 6) {
                     Image(systemName: "waveform.path.ecg")
@@ -245,28 +270,52 @@ struct MacInfoWidgetEntryView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
-            
+
             Divider()
-            VStack(spacing: 10) {
+
+            VStack(spacing: 9) {
                 metricRow(title: "CPU", value: percentText(entry.data.cpuUsage), progress: (entry.data.cpuUsage ?? 0) / 100, color: .blue)
-                metricRow(title: "RAM (\(entry.data.memoryUsedText) / \(entry.data.memoryTotalText))", value: percentText(entry.data.memoryPercentage), progress: (entry.data.memoryPercentage ?? 0) / 100, color: .purple.opacity(0.45))
-                metricRow(title: "SSD (\(String(format: tr("%@ свободно"), entry.data.diskFreeText)))", value: percentText(entry.data.diskPercentage), progress: (entry.data.diskPercentage ?? 0) / 100, color: .orange)
+                metricRow(title: ramTitle, value: percentText(entry.data.memoryPercentage), progress: (entry.data.memoryPercentage ?? 0) / 100, color: .purple.opacity(0.45))
+                metricRow(title: ssdTitle, value: percentText(entry.data.diskPercentage), progress: (entry.data.diskPercentage ?? 0) / 100, color: .orange)
                 if entry.data.batteryPresent {
                     metricRow(title: tr("Батарея"), value: percentText(entry.data.batteryPercentage), progress: (entry.data.batteryPercentage ?? 0) / 100, color: .green)
                 }
             }
-            
+
             Divider()
-            
-            HStack(spacing: 12) {
-                infoBadge(icon: "memorychip", title: tr("ОЗУ"), value: entry.data.memoryUsedText)
-                infoBadge(icon: "internaldrive", title: tr("Свободно"), value: entry.data.diskFreeText)
-                infoBadge(icon: "cpu", title: tr("Ядра"), value: "\(ProcessInfo.processInfo.activeProcessorCount)")
+
+            HStack(spacing: 10) {
+                infoBadge(icon: "thermometer.medium", title: "CPU °C", value: tempText(entry.data.cpuTemperature))
+                infoBadge(icon: "thermometer.medium", title: "GPU °C", value: tempText(entry.data.gpuTemperature))
+                infoBadge(icon: "thermometer.medium", title: "SSD °C", value: tempText(entry.data.ssdTemperature))
+            }
+
+            HStack(spacing: 10) {
+                infoBadge(icon: "arrow.down", title: "DL", value: entry.data.networkDownloadText)
+                infoBadge(icon: "arrow.up", title: "UL", value: entry.data.networkUploadText)
+                infoBadge(
+                    icon: fanText == nil ? "cpu" : "fan",
+                    title: fanText == nil ? tr("Ядра") : "Fan",
+                    value: fanText ?? coresText
+                )
             }
         }
         .padding(16)
     }
-    
+
+    private func compactChip(symbol: String, text: String, color: Color) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: symbol)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(color)
+            Text(text)
+                .font(.system(size: 10, weight: .semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+    }
+
     private func metricRow(title: String, value: String, progress: Double, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -290,7 +339,7 @@ struct MacInfoWidgetEntryView: View {
             .frame(height: 5)
         }
     }
-    
+
     private func infoBadge(icon: String, title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
@@ -305,6 +354,7 @@ struct MacInfoWidgetEntryView: View {
                 .font(.system(size: 11, weight: .semibold))
                 .monospacedDigit()
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(8)
@@ -315,7 +365,7 @@ struct MacInfoWidgetEntryView: View {
 @main
 struct MacInfoeWidgets: Widget {
     let kind: String = "MacInfoWidgets"
-    
+
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: MacInfoProvider()) { entry in
             MacInfoWidgetEntryView(entry: entry)
@@ -327,3 +377,4 @@ struct MacInfoeWidgets: Widget {
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
+

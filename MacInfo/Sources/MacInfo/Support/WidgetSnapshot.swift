@@ -16,6 +16,8 @@ public struct WidgetSnapshot: Codable, Sendable {
     public let memoryTotalText: String
     public let gpuUsage: Double?
     public let cpuTemperature: Double?
+    public let gpuTemperature: Double?
+    public let ssdTemperature: Double?
     public let diskPercentage: Double?
     public let diskFreeText: String
     public let networkDownloadText: String
@@ -25,6 +27,44 @@ public struct WidgetSnapshot: Codable, Sendable {
     public let batteryPresent: Bool
     /// Language selected in the app; the sandboxed widget cannot read the app's defaults.
     public let language: String?
+
+    public init(
+        updatedAt: Date,
+        cpuUsage: Double?,
+        memoryPercentage: Double?,
+        memoryUsedText: String,
+        memoryTotalText: String,
+        gpuUsage: Double?,
+        cpuTemperature: Double?,
+        gpuTemperature: Double? = nil,
+        ssdTemperature: Double? = nil,
+        diskPercentage: Double?,
+        diskFreeText: String,
+        networkDownloadText: String,
+        networkUploadText: String,
+        fanSpeed: Int?,
+        batteryPercentage: Double?,
+        batteryPresent: Bool,
+        language: String?
+    ) {
+        self.updatedAt = updatedAt
+        self.cpuUsage = cpuUsage
+        self.memoryPercentage = memoryPercentage
+        self.memoryUsedText = memoryUsedText
+        self.memoryTotalText = memoryTotalText
+        self.gpuUsage = gpuUsage
+        self.cpuTemperature = cpuTemperature
+        self.gpuTemperature = gpuTemperature
+        self.ssdTemperature = ssdTemperature
+        self.diskPercentage = diskPercentage
+        self.diskFreeText = diskFreeText
+        self.networkDownloadText = networkDownloadText
+        self.networkUploadText = networkUploadText
+        self.fanSpeed = fanSpeed
+        self.batteryPercentage = batteryPercentage
+        self.batteryPresent = batteryPresent
+        self.language = language
+    }
 
     public static let suiteName = "group.MacInfo.shared"
     public static let storageKey = "latestWidgetSnapshot"
@@ -71,6 +111,8 @@ public struct WidgetSnapshot: Codable, Sendable {
         memoryTotalText: "16 GB",
         gpuUsage: 8,
         cpuTemperature: 44,
+        gpuTemperature: 41,
+        ssdTemperature: 36,
         diskPercentage: 40,
         diskFreeText: "148 GB",
         networkDownloadText: "2.4 MB/s",

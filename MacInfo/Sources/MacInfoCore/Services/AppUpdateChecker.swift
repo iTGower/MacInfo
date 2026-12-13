@@ -87,13 +87,19 @@ final class AppUpdateChecker: ObservableObject {
 
     private func fetchLatestRelease() async throws -> GitHubReleaseInfo {
         var req = URLRequest(url: repoAPI)
+        req.cachePolicy = .reloadIgnoringLocalCacheData
         req.timeoutInterval = 12
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("MacInfo/\(AppInfo.version)", forHTTPHeaderField: "User-Agent")
 
         let (data, response) = try await URLSession.shared.data(for: req)
-        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            throw URLError(.badServerResponse)
+        if let http = response as? HTTPURLResponse {
+            if http.statusCode == 403 || http.statusCode == 429 {
+                return try await fetchLatestReleaseViaWebRedirect()
+            }
+            guard (200...299).contains(http.statusCode) else {
+                throw URLError(.badServerResponse)
+            }
         }
 
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -110,6 +116,33 @@ final class AppUpdateChecker: ObservableObject {
             version: Self.normalizedVersion(tag),
             releasePageURL: htmlURL,
             dmgDownloadURL: dmgURL
+        )
+    }
+
+    private func fetchLatestReleaseViaWebRedirect() async throws -> GitHubReleaseInfo {
+        let latestPage = releasesFallback.appendingPathComponent("latest")
+        var req = URLRequest(url: latestPage)
+        req.httpMethod = "HEAD"
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        req.timeoutInterval = 12
+        req.setValue("MacInfo/\(AppInfo.version)", forHTTPHeaderField: "User-Agent")
+
+        let (_, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse,
+              (200...399).contains(http.statusCode),
+              let finalURL = http.url,
+              finalURL.path.contains("/releases/tag/"),
+              let tag = finalURL.pathComponents.last,
+              !tag.isEmpty,
+              tag != "latest" else {
+            throw URLError(.badServerResponse)
+        }
+
+        return GitHubReleaseInfo(
+            tagName: tag,
+            version: Self.normalizedVersion(tag),
+            releasePageURL: finalURL,
+            dmgDownloadURL: nil
         )
     }
 
