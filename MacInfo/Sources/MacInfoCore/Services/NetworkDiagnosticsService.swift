@@ -176,6 +176,11 @@ final class NetworkDiagnosticsService: ObservableObject {
         let pipe = Pipe()
         proc.executableURL = URL(fileURLWithPath: "/sbin/ping")
         proc.arguments = ["-c", "1", "-W", "1000", host]
+        var env = ProcessInfo.processInfo.environment
+        env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+        env["LC_ALL"] = "C"
+        env["LANG"] = "en_US.UTF-8"
+        proc.environment = env
         proc.standardOutput = pipe
         proc.standardError = FileHandle.nullDevice
         guard (try? proc.run()) != nil else { return nil }
@@ -231,6 +236,11 @@ final class NetworkDiagnosticsService: ObservableObject {
         let pipe = Pipe()
         proc.executableURL = URL(fileURLWithPath: "/bin/zsh")
         proc.arguments = ["-c", cmd]
+        var env = ProcessInfo.processInfo.environment
+        env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+        env["LC_ALL"] = "C"
+        env["LANG"] = "en_US.UTF-8"
+        proc.environment = env
         proc.standardOutput = pipe
         proc.standardError = FileHandle.nullDevice
         guard (try? proc.run()) != nil else { return "" }

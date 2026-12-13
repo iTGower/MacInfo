@@ -5,6 +5,7 @@ import Charts
 private enum MenuPopoverTab: String, CaseIterable, Identifiable {
     case monitor
     case apps
+    case audio
     case fan
     var id: Self { self }
 
@@ -13,6 +14,7 @@ private enum MenuPopoverTab: String, CaseIterable, Identifiable {
         case .monitor: return L("Монитор")
         case .apps: return L("Приложения")
         case .fan: return L("Вентилятор")
+        case .audio: return L("Аудио")
         }
     }
 }
@@ -32,6 +34,7 @@ private enum MenuAppsFilter: String, CaseIterable, Identifiable {
 
 struct CompactMenuPopoverView: View {
     @EnvironmentObject var monitor: MonitorStore
+    @ObservedObject private var audioManager = AudioDeviceManager.shared
     @StateObject private var updater = AppUpdateChecker.shared
     @Environment(\.openWindow) private var openWindow
 
@@ -57,27 +60,34 @@ struct CompactMenuPopoverView: View {
 
             statusHeader
 
-            switch tab {
-            case .monitor:
-                monitorTab
-            case .apps:
-                appsTab
-            case .fan:
-                fanTab
-            }
+            activeTabContent
 
             bottomBar
         }
         .padding(12)
-        .frame(width: 356)
+        .frame(width: 388)
         .onAppear {
             reloadApps()
             if let current = monitor.snapshot.fans.first?.current, current >= 1000 {
                 targetRPM = current
             }
         }
-        .onChange(of: tab) { _, next in
+        .onChange(of: tab) { oldValue, next in
             if next == .apps { reloadApps() }
+            if next == .audio {
+                if let u = audioManager.lastRecordingURL, !FileManager.default.fileExists(atPath: u.path) {
+                    audioManager.lastRecordingURL = nil
+                }
+                if let u = audioManager.lastVideoURL, !FileManager.default.fileExists(atPath: u.path) {
+                    audioManager.lastVideoURL = nil
+                }
+                if let u = audioManager.latestMediaURL, !FileManager.default.fileExists(atPath: u.path) {
+                    audioManager.latestMediaURL = nil
+                }
+                audioManager.activateInputTab()
+            } else if oldValue == .audio && !audioManager.isRecording && !audioManager.isRecordingVideo {
+                audioManager.deactivateInputTab()
+            }
         }
     }
 
@@ -149,6 +159,20 @@ struct CompactMenuPopoverView: View {
             return .secondary
         default:
             return .green
+        }
+    }
+
+    @ViewBuilder
+    private var activeTabContent: some View {
+        switch tab {
+        case .monitor:
+            monitorTab
+        case .apps:
+            appsTab
+        case .fan:
+            fanTab
+        case .audio:
+            audioTab
         }
     }
 
@@ -444,6 +468,111 @@ struct CompactMenuPopoverView: View {
         .buttonStyle(.borderedProminent)
         .tint((ratio == nil && !manualFan) ? .accentColor : .secondary.opacity(0.35))
         .frame(maxWidth: .infinity)
+    }
+
+    private var audioTab: some View {
+        let level: Double = min(1.0, max(0.0, Double(audioManager.inputLevel)))
+        let levelPct: Int = Int((level * 100.0).rounded())
+        let audioTimer = String(format: "%02d:%02d", Int(audioManager.recordingDuration) / 60, Int(audioManager.recordingDuration) % 60)
+        let videoTimer = String(format: "%02d:%02d", Int(audioManager.videoRecordingDuration) / 60, Int(audioManager.videoRecordingDuration) % 60)
+        let active = audioManager.isRecording || audioManager.isRecordingVideo
+        let barColor: Color = active ? Color(red: 0.20, green: 0.56, blue: 0.36) : Color(red: 0.22, green: 0.44, blue: 0.72)
+
+        return VStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(L("Уровень входа")).font(.system(size: 11, weight: .semibold))
+                    Spacer()
+                    Text("\(levelPct)%").font(.system(size: 11, weight: .semibold)).monospacedDigit().foregroundStyle(.secondary)
+                }
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(barColor.opacity(0.18))
+                        Capsule().fill(barColor).frame(width: max(CGFloat(0), geo.size.width * CGFloat(level)))
+                    }
+                }
+                .frame(height: 6)
+            }
+            .padding(10)
+            .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+
+            HStack(spacing: 8) {
+                Button {
+                    audioManager.toggleRecording()
+                } label: {
+                    Label(audioManager.isRecording ? audioTimer : L("Запись"), systemImage: audioManager.isRecording ? "stop.circle.fill" : "mic.circle")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(audioManager.isRecording ? Color(red: 0.72, green: 0.24, blue: 0.24) : Color(red: 0.22, green: 0.44, blue: 0.72))
+
+                Button {
+                    audioManager.toggleVideoRecording()
+                } label: {
+                    Label(audioManager.isRecordingVideo ? videoTimer : L("Видео"), systemImage: audioManager.isRecordingVideo ? "stop.circle.fill" : "video.circle")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(audioManager.isRecordingVideo ? Color(red: 0.72, green: 0.24, blue: 0.24) : Color(red: 0.22, green: 0.44, blue: 0.72))
+            }
+            .controlSize(.small)
+
+            HStack(spacing: 8) {
+                Button {
+                    let musicDir = FileManager.default.homeDirectoryForCurrentUser
+                        .appendingPathComponent("Music/MacInfo", isDirectory: true)
+                    try? FileManager.default.createDirectory(at: musicDir, withIntermediateDirectories: true)
+                    if let url = audioManager.lastRecordingURL, FileManager.default.fileExists(atPath: url.path) {
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    } else {
+                        NSWorkspace.shared.open(musicDir)
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "folder")
+                            .font(.system(size: 10))
+                        Text(audioManager.lastRecordingURL.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0.lastPathComponent : nil } ?? L("Музыка"))
+                            .font(.system(size: 10))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .frame(maxWidth: .infinity)
+                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    let moviesDir = FileManager.default.homeDirectoryForCurrentUser
+                        .appendingPathComponent("Movies/MacInfo", isDirectory: true)
+                    try? FileManager.default.createDirectory(at: moviesDir, withIntermediateDirectories: true)
+                    if let url = audioManager.lastVideoURL, FileManager.default.fileExists(atPath: url.path) {
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    } else {
+                        NSWorkspace.shared.open(moviesDir)
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Spacer(minLength: 0)
+                        Text(audioManager.lastVideoURL.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0.lastPathComponent : nil } ?? L("Фильмы"))
+                            .font(.system(size: 10))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Image(systemName: "folder")
+                            .font(.system(size: 10))
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .frame(maxWidth: .infinity)
+                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     private var bottomBar: some View {

@@ -7,6 +7,11 @@ public enum SystemCommand {
         let pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
+        var env = ProcessInfo.processInfo.environment
+        env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+        env["LC_ALL"] = "C"
+        env["LANG"] = "en_US.UTF-8"
+        process.environment = env
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
         do { try process.run() } catch { return nil }

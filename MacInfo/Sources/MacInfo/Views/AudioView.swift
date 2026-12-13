@@ -145,8 +145,29 @@ struct AudioView: View {
                                         systemImage: deviceManager.isLoopbackActive ? "stop.circle.fill" : "ear.badge.waveform"
                                     )
                                 }
+
                                 .controlSize(.small)
-                                .tint(deviceManager.isLoopbackActive ? .red : .accentColor)
+                                .tint(deviceManager.isLoopbackActive ? Color.red : .accentColor)
+
+                            Button {
+                                deviceManager.toggleRecording()
+                            } label: {
+                                Label(
+                                    deviceManager.isRecording
+                                        ? String(format: "%02d:%02d", Int(deviceManager.recordingDuration) / 60, Int(deviceManager.recordingDuration) % 60)
+                                        : L("Запись"),
+                                    systemImage: deviceManager.isRecording ? "stop.circle.fill" : "record.circle"
+                                )
+                            }
+                            .tint(deviceManager.isRecording ? Color.red : Color.accentColor)
+
+                            if !deviceManager.isRecording, let url = deviceManager.lastRecordingURL {
+                                Button {
+                                    NSWorkspace.shared.activateFileViewerSelecting([url])
+                                } label: {
+                                    Image(systemName: "folder")
+                                }
+                            }
                                 
                                 if deviceManager.isLoopbackActive {
                                     Text(L("Вывод звука в наушники / динамики"))

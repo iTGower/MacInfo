@@ -10,5 +10,7 @@ NSBluetoothAlwaysUsageDescription</key>
 	<string>MacInfo uses Bluetooth access to display controller details and connected device status.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>MacInfo uses microphone access to inspect audio input devices and levels.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>MacInfo uses the camera to record video clips from the menu bar.</string>
 </dict>
 </plist>

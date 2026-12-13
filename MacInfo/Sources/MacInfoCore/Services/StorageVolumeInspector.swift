@@ -236,7 +236,7 @@ enum StorageVolumeInspector {
               let bsdPtr = DADiskGetBSDName(disk),
               let physicalDisk = physicalWholeDisk(forVolume: String(cString: bsdPtr)),
               isBSDName(physicalDisk),
-              let data = run("/usr/sbin/diskutil list -plist \(physicalDisk) 2>/dev/null").data(using: .utf8),
+              let data = SystemCommand.data("/usr/sbin/diskutil", ["list", "-plist", physicalDisk], timeout: 15),
               !data.isEmpty,
               let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
               let entries = plist["AllDisksAndPartitions"] as? [[String: Any]] else {
@@ -362,7 +362,7 @@ enum StorageVolumeInspector {
     
     nonisolated private static func diskutilInfo(_ bsdName: String) -> [String: Any]? {
         guard isBSDName(bsdName),
-              let data = run("/usr/sbin/diskutil info -plist \(bsdName) 2>/dev/null").data(using: .utf8),
+              let data = SystemCommand.data("/usr/sbin/diskutil", ["info", "-plist", bsdName], timeout: 15),
               !data.isEmpty else { return nil }
         return try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
     }

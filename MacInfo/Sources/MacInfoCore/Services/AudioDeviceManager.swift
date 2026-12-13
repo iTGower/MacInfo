@@ -1,3 +1,4 @@
+import AudioToolbox
 //
 //  AudioDeviceManager.swift
 //  MacInfo
@@ -8,9 +9,94 @@
 import Combine
 import Foundation
 import CoreAudio
-import AVFoundation
+@preconcurrency import AVFoundation
 
 final class AtomicLevelContainer: @unchecked Sendable {
+    private let recLock = NSLock()
+    private var _recordingFile: AVAudioFile?
+    private var _pendingRecordingURL: URL?
+    private var _recordingSampleRate: Double = 32_000
+
+    func beginRecording(to url: URL, sampleRate: Double) {
+        recLock.lock()
+        _recordingFile = nil
+        _pendingRecordingURL = url
+        _recordingSampleRate = sampleRate > 0 ? sampleRate : 32_000
+        recLock.unlock()
+    }
+
+    func endRecording() -> URL? {
+        recLock.lock()
+        let url = _pendingRecordingURL
+        _recordingFile = nil
+        _pendingRecordingURL = nil
+        recLock.unlock()
+        return url
+    }
+
+    func appendInputBuffer(_ inputData: UnsafePointer<AudioBufferList>) {
+        recLock.lock()
+        defer { recLock.unlock() }
+        guard let url = _pendingRecordingURL else { return }
+
+        let abl = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: inputData))
+        guard let first = abl.first, let firstData = first.mData, first.mDataByteSize >= 4 else { return }
+
+        let bufferCount = abl.count
+        let interleavedChannels = max(1, Int(first.mNumberChannels))
+        let totalChannels = bufferCount > 1 ? bufferCount : interleavedChannels
+        let bytesPerSample = MemoryLayout<Float32>.size
+        let frameCount = Int(first.mDataByteSize) / (bytesPerSample * (bufferCount > 1 ? 1 : interleavedChannels))
+        guard frameCount > 0 else { return }
+
+        guard let pcmFormat = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32,
+            sampleRate: _recordingSampleRate,
+            channels: AVAudioChannelCount(totalChannels),
+            interleaved: false
+        ) else { return }
+
+        if _recordingFile == nil {
+            let settings: [String: Any] = [
+                AVFormatIDKey: kAudioFormatLinearPCM,
+                AVSampleRateKey: pcmFormat.sampleRate,
+                AVNumberOfChannelsKey: totalChannels,
+                AVLinearPCMBitDepthKey: 32,
+                AVLinearPCMIsFloatKey: true,
+                AVLinearPCMIsBigEndianKey: false,
+                AVLinearPCMIsNonInterleaved: true
+            ]
+            _recordingFile = try? AVAudioFile(
+                forWriting: url,
+                settings: settings,
+                commonFormat: .pcmFormatFloat32,
+                interleaved: false
+            )
+        }
+
+        guard let file = _recordingFile,
+              let pcmBuffer = AVAudioPCMBuffer(pcmFormat: pcmFormat, frameCapacity: AVAudioFrameCount(frameCount)),
+              let dstChannels = pcmBuffer.floatChannelData else { return }
+        pcmBuffer.frameLength = AVAudioFrameCount(frameCount)
+
+        if bufferCount > 1 {
+            for ch in 0..<totalChannels {
+                guard let src = abl[ch].mData?.assumingMemoryBound(to: Float32.self) else { continue }
+                let copyFrames = min(frameCount, Int(abl[ch].mDataByteSize) / bytesPerSample)
+                dstChannels[ch].update(from: src, count: copyFrames)
+            }
+        } else {
+            let src = firstData.assumingMemoryBound(to: Float32.self)
+            for frame in 0..<frameCount {
+                for ch in 0..<totalChannels {
+                    dstChannels[ch][frame] = src[frame * totalChannels + ch]
+                }
+            }
+        }
+
+        try? file.write(from: pcmBuffer)
+    }
+
     private let lock = NSLock()
     private var _value: Float = 0.0
     private var _isInputActive: Bool = false
@@ -123,6 +209,7 @@ private func audioDeviceIOCallback(
         }
     }
     
+    manager.sharedLevelContainer.appendInputBuffer(inInputData)
     manager.sharedLevelContainer.value = maxPeak
     
     if !manager.sharedLevelContainer.shouldThrottle() {
@@ -149,6 +236,8 @@ struct AudioDevice: Identifiable, Hashable {
 
 @MainActor
 class AudioDeviceManager: ObservableObject {
+    static let shared = AudioDeviceManager()
+
     @Published var outputDevices: [AudioDevice] = []
     @Published var inputDevices: [AudioDevice] = []
     
@@ -351,6 +440,7 @@ class AudioDeviceManager: ObservableObject {
     
     /// Triggering an action in SwiftUI when navigating to the "Log Out" tab
     func deactivateInputTab() {
+        stopRecording()
         stopMicLoopback()
         guard isInputTabActive else { return }
         isInputTabActive = false
@@ -766,4 +856,203 @@ class AudioDeviceManager: ObservableObject {
         return supported.sorted()
     }
 
+
+    @Published var isRecording: Bool = false
+    @Published var recordingDuration: TimeInterval = 0
+    @Published var lastRecordingURL: URL?
+
+    private var recordEngine: AVAudioEngine?
+    private var recordingFile: AVAudioFile?
+    private var recordingTimerTask: Task<Void, Never>?
+
+    func toggleRecording() {
+        if isRecording {
+            stopRecording()
+        } else {
+            startRecording()
+        }
+    }
+
+    private func actualNominalSampleRate(for deviceID: AudioObjectID) -> Double {
+        guard deviceID != 0 else { return currentSampleRate > 0 ? currentSampleRate : 48_000 }
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyNominalSampleRate,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var rate: Float64 = 0
+        var size = UInt32(MemoryLayout<Float64>.size)
+        let err = AudioObjectGetPropertyData(deviceID, &addr, 0, nil, &size, &rate)
+        if err == noErr && rate > 0 {
+            return rate
+        }
+        return currentSampleRate > 0 ? currentSampleRate : 48_000
+    }
+
+    func startRecording() {
+        guard !isRecording else { return }
+
+        let folder = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Music/MacInfo", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+        let fileURL = folder.appendingPathComponent("MacInfo_\(formatter.string(from: Date())).wav")
+
+        sharedLevelContainer.beginRecording(to: fileURL, sampleRate: actualNominalSampleRate(for: monitoredDeviceID))
+        lastRecordingURL = fileURL
+        latestMediaURL = fileURL
+        recordingDuration = 0
+        isRecording = true
+
+        let targetID = selectedInputDeviceID != 0 ? selectedInputDeviceID : monitoredDeviceID
+        if targetID != 0 {
+            if monitoredDeviceID != targetID, let oldProc = activeIOProcID, monitoredDeviceID != 0 {
+                AudioDeviceStop(monitoredDeviceID, oldProc)
+                AudioDeviceDestroyIOProcID(monitoredDeviceID, oldProc)
+                activeIOProcID = nil
+            }
+            monitoredDeviceID = targetID
+            if activeIOProcID == nil {
+                let info = Unmanaged.passUnretained(self).toOpaque()
+                var procID: AudioDeviceIOProcID?
+                if AudioDeviceCreateIOProcID(targetID, audioDeviceIOCallback, info, &procID) == noErr {
+                    activeIOProcID = procID
+                }
+            }
+            if let procID = activeIOProcID {
+                AudioDeviceStart(targetID, procID)
+            }
+        } else {
+            activateInputTab()
+        }
+
+        recordingTimerTask?.cancel()
+        recordingTimerTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled, let self, self.isRecording else { break }
+                self.recordingDuration += 0.5
+            }
+        }
+    }
+
+    func stopRecording() {
+        recordingTimerTask?.cancel()
+        recordingTimerTask = nil
+        if let url = sharedLevelContainer.endRecording() {
+            lastRecordingURL = url
+        }
+        isRecording = false
+        stopMicLoopback()
+        if let procID = activeIOProcID, monitoredDeviceID != 0 {
+            AudioDeviceStop(monitoredDeviceID, procID)
+            AudioDeviceDestroyIOProcID(monitoredDeviceID, procID)
+            activeIOProcID = nil
+        }
+        inputLevel = 0.0
+        sharedLevelContainer.value = 0.0
+    }
+
+    @Published var isRecordingVideo: Bool = false
+    @Published var videoRecordingDuration: TimeInterval = 0
+    @Published var lastVideoURL: URL?
+    @Published var latestMediaURL: URL?
+
+    private var videoSession: AVCaptureSession?
+    private var videoOutput: AVCaptureMovieFileOutput?
+    private var videoTimerTask: Task<Void, Never>?
+
+    func toggleVideoRecording() {
+        if isRecordingVideo { stopVideoRecording() } else { startVideoRecording() }
+    }
+
+    func startVideoRecording() {
+        guard !isRecordingVideo else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let status = AVCaptureDevice.authorizationStatus(for: .video)
+            if status == .notDetermined {
+                guard await AVCaptureDevice.requestAccess(for: .video) else { return }
+            } else if status == .denied || status == .restricted {
+                return
+            }
+            guard let cam = AVCaptureDevice.default(for: .video),
+                  let camIn = try? AVCaptureDeviceInput(device: cam) else { return }
+
+            let session = AVCaptureSession()
+            session.beginConfiguration()
+            if session.canSetSessionPreset(.high) { session.sessionPreset = .high }
+            if session.canAddInput(camIn) { session.addInput(camIn) }
+            if let mic = AVCaptureDevice.default(for: .audio),
+               let micIn = try? AVCaptureDeviceInput(device: mic),
+               session.canAddInput(micIn) {
+                session.addInput(micIn)
+            }
+            let output = AVCaptureMovieFileOutput()
+            if session.canAddOutput(output) { session.addOutput(output) }
+            session.commitConfiguration()
+
+            let folder = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Movies/MacInfo", isDirectory: true)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let fmt = DateFormatter()
+            fmt.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+            let url = folder.appendingPathComponent("MacInfo_\(fmt.string(from: Date())).mov")
+
+            self.videoSession = session
+            self.videoOutput = output
+            self.lastVideoURL = url
+            self.latestMediaURL = url
+            self.videoRecordingDuration = 0
+            self.isRecordingVideo = true
+
+            nonisolated(unsafe) let captureSession = session
+            nonisolated(unsafe) let movieOutput = output
+            DispatchQueue.global(qos: .userInitiated).async {
+                captureSession.startRunning()
+                DispatchQueue.main.async {
+                    movieOutput.startRecording(to: url, recordingDelegate: VideoRecordingSink.shared)
+                }
+            }
+            self.videoTimerTask?.cancel()
+            self.videoTimerTask = Task { @MainActor [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    guard !Task.isCancelled, let self, self.isRecordingVideo else { break }
+                    self.videoRecordingDuration += 0.5
+                }
+            }
+        }
+    }
+
+    func stopVideoRecording() {
+        videoTimerTask?.cancel()
+        videoTimerTask = nil
+        videoOutput?.stopRecording()
+        let session = videoSession
+        videoSession = nil
+        videoOutput = nil
+        isRecordingVideo = false
+        if let session {
+            nonisolated(unsafe) let captureSession = session
+            DispatchQueue.global(qos: .userInitiated).async { captureSession.stopRunning() }
+        }
+        if !isRecording {
+            stopMicLoopback()
+            if let procID = activeIOProcID, monitoredDeviceID != 0 {
+                AudioDeviceStop(monitoredDeviceID, procID)
+                AudioDeviceDestroyIOProcID(monitoredDeviceID, procID)
+                activeIOProcID = nil
+            }
+            inputLevel = 0.0
+            sharedLevelContainer.value = 0.0
+        }
+    }
+}
+
+private final class VideoRecordingSink: NSObject, AVCaptureFileOutputRecordingDelegate {
+    static let shared = VideoRecordingSink()
+    func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection], error: Error?) {}
 }
