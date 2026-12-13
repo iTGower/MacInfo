@@ -201,7 +201,7 @@ final class NetworkHardwareViewModel: ObservableObject {
             if rawInterfaceType == "IEEE80211" {
                 if let iface = airportInterfaces.first(where: { ($0["_name"] as? String) == bsdName }) {
                     if let cardType = iface["spairport_wireless_card_type"] as? String, !cardType.isEmpty, item.controller == nil {
-                        item.controller = cardType
+                        item.controller = Self.formatWirelessCardType(cardType)
                     }
                     if let country = iface["spairport_wireless_country_code"] as? String, !country.isEmpty {
                         item.wifiCountryCode = country
@@ -490,4 +490,43 @@ final class NetworkHardwareViewModel: ObservableObject {
                 else { return [] }
         return json[key] as? [[String: Any]] ?? []
     }
+
+    nonisolated private static func formatWirelessCardType(_ raw: String) -> String {
+        let lower = raw.lowercased()
+        let idsSuffix: String = {
+            if let open = raw.firstIndex(of: "("), let close = raw[open...].firstIndex(of: ")") {
+                return " " + String(raw[open...close])
+            }
+            return ""
+        }()
+
+        let knownChips: [(String, String)] = [
+            ("0x4388", "Apple / Broadcom BCM4388 Wi-Fi 6E"),
+            ("0x4387", "Apple / Broadcom BCM4387 Wi-Fi 6"),
+            ("0x4378", "Apple / Broadcom BCM4378 Wi-Fi 6"),
+            ("0x4377", "Apple / Broadcom BCM4377 Wi-Fi 5"),
+            ("0x4364", "Apple / Broadcom BCM4364 Wi-Fi 5"),
+            ("0x43ba", "Broadcom BCM43602 Wi-Fi 5"),
+            ("0x43a0", "Broadcom BCM4360 Wi-Fi 5"),
+            ("0x4360", "Broadcom BCM4360 Wi-Fi 5"),
+            ("0x43a3", "Broadcom BCM4350 Wi-Fi 5"),
+            ("0x43b1", "Broadcom BCM4352 Wi-Fi 5"),
+            ("0x2723", "Intel Wi-Fi 6 AX200"),
+            ("0x2725", "Intel Wi-Fi 6E AX210"),
+            ("0x06f0", "Intel Wi-Fi 6 AX201"),
+            ("0xa0f0", "Intel Wi-Fi 6 AX201"),
+            ("0x51f0", "Intel Wi-Fi 6E AX211"),
+            ("0x2526", "Intel Wireless-AC 9260"),
+            ("0x9df0", "Intel Wireless-AC 9560"),
+        ]
+        for (devID, title) in knownChips where lower.contains(devID) {
+            return title + idsSuffix
+        }
+        if lower.contains("0x14e4") { return "Broadcom Wi-Fi Controller" + idsSuffix }
+        if lower.contains("0x8086") { return "Intel Wi-Fi Controller" + idsSuffix }
+        if lower.contains("airport_extreme") { return "AirPort Extreme" + idsSuffix }
+        if lower.contains("spairport_wireless_card_type") { return "AirPort Wi-Fi" + idsSuffix }
+        return raw
+    }
+
 }

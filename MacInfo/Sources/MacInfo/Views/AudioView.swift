@@ -333,23 +333,20 @@ struct AudioView: View {
         if let dev = activeDevice {
             if hasHCAudioData {
                 if !audioInfo.driver.isEmpty {
-                    copyableRow(title: isWirelessOrDigital ? L("Транспорт") : L("Driver"), value: audioInfo.driver)
+                    copyableRow(title: isWirelessOrDigital ? L("Транспорт") : L("Драйвер"), value: audioInfo.driver)
                 }
                 if !audioInfo.codecName.isEmpty {
-                    let suffix = audioInfo.codecHex.isEmpty ? "" : " (\(audioInfo.codecHex))"
-                    copyableRow(title: isWirelessOrDigital ? L("Продукт") : L("Кодек"), value: localizeDeviceName(audioInfo.codecName) + suffix)
+                    copyableRow(title: isWirelessOrDigital ? L("Продукт") : L("Кодек"), value: localizeDeviceName(audioInfo.codecName))
                 }
                 if !audioInfo.vendorName.isEmpty && !isBluetooth {
-                    let title = (driverUpper == "HDMI" || driverUpper == "DISPLAYPORT") ? L("Видеокарта") : L("Manufacturer")
-                    let suffix = audioInfo.vendorHex.isEmpty ? "" : " (\(audioInfo.vendorHex))"
-                    copyableRow(title: title, value: audioInfo.vendorName + suffix)
+                    let title = (driverUpper == "HDMI" || driverUpper == "DISPLAYPORT") ? L("Видеокарта") : L("Производитель")
+                    copyableRow(title: title, value: audioInfo.vendorName)
                 }
                 if !audioInfo.deviceName.isEmpty && !isBuiltInMac {
-                    let suffix = audioInfo.deviceHex.isEmpty ? "" : " (\(audioInfo.deviceHex))"
-                    copyableRow(title: isBluetooth ? L("Интерфейс") : L("Device ID"), value: audioInfo.deviceName + suffix)
+                    copyableRow(title: isBluetooth ? L("Интерфейс") : L("ID устройства"), value: audioInfo.deviceName)
                 }
                 if !audioInfo.layoutId.isEmpty && !isBluetooth {
-                    copyableRow(title: "Layout ID", value: audioInfo.layoutId)
+                    copyableRow(title: L("Layout ID"), value: audioInfo.layoutId)
                 }
             } else {
                 copyableRow(title: L("Транспорт"), value: localizeTransport(dev.transportType))

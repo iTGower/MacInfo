@@ -143,7 +143,7 @@ struct SettingsView: View {
         }
         .scrollIndicators(.hidden)
         .containerBackground(.ultraThinMaterial, for: .window)
-        .frame(width: 420, height: 780)
+        .frame(width: 420, height: 840)
         .background(WindowTitle(title: "\(L("Настройки")) — MacInfo"))
         .onAppear {
             syncLaunchAtLoginState()

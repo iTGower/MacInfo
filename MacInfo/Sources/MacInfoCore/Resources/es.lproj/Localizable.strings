@@ -824,3 +824,4 @@
 "Анализ размера папок…" = "Analizando tamaño de carpetas…";
 "Крупные папки не найдены" = "No se encontraron carpetas grandes";
 "Источник: нативные сенсоры IOKit / IOHID NAND." = "Fuente: sensores nativos IOKit / IOHID NAND.";
+"Layout ID" = "Layout ID";
