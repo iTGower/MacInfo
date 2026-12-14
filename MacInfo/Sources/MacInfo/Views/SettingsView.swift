@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage("startMinimized") private var startMinimized = false
     @AppStorage("autoCheckUpdates") private var autoCheckUpdates = true
     @StateObject private var updater = AppUpdateChecker.shared
+    @StateObject private var hotkeys = HotkeyManager.shared
     @AppStorage("menuMetrics") private var menuMetrics = MenuBarConfiguration.defaultEncoded
     @State private var launchAtLogin = false
     
@@ -134,6 +135,40 @@ struct SettingsView: View {
                                 }
                                 .labelsHidden()
                                 .fixedSize()
+                            }
+                        }
+                    }
+                }
+
+                // Секция: Горячие клавиши
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(L("Горячие клавиши"))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.primary.opacity(0.45))
+                        Spacer()
+                        Button(L("Сбросить")) {
+                            hotkeys.resetDefaults()
+                        }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 8)
+
+                    settingsCard {
+                        VStack(spacing: 12) {
+                            ForEach(HotkeyAction.allCases) { action in
+                                HStack {
+                                    Text(LocalizedStringKey(action.titleKey))
+                                    Spacer()
+                                    HotkeyRecorderButton(
+                                        combo: hotkeys.combo(for: action),
+                                        onChange: { newCombo in
+                                            hotkeys.setCombo(newCombo, for: action)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -416,5 +451,72 @@ struct UpdateStatusBanner: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+
+struct HotkeyRecorderButton: View {
+    let combo: KeyCombo?
+    let onChange: (KeyCombo?) -> Void
+    @State private var isRecording = false
+    @State private var monitor: Any?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button {
+                if isRecording {
+                    stopCapture()
+                } else {
+                    startCapture()
+                }
+            } label: {
+                Text(isRecording ? L("Нажмите клавиши…") : (combo?.displayString ?? L("Не назначено")))
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(isRecording ? Color.accentColor : Color.primary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(isRecording ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.08))
+                    )
+            }
+            .buttonStyle(.plain)
+
+            if combo != nil && !isRecording {
+                Button {
+                    onChange(nil)
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .onDisappear { stopCapture() }
+    }
+
+    private func startCapture() {
+        isRecording = true
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode == 53 { // Escape отменяет
+                stopCapture()
+                return nil
+            }
+            let mods = KeyCombo.carbonModifiers(from: event.modifierFlags)
+            guard mods != 0 else { return nil }
+            let newCombo = KeyCombo(keyCode: UInt32(event.keyCode), modifiers: mods)
+            onChange(newCombo)
+            stopCapture()
+            return nil
+        }
+    }
+
+    private func stopCapture() {
+        if let monitor {
+            NSEvent.removeMonitor(monitor)
+            self.monitor = nil
+        }
+        isRecording = false
     }
 }

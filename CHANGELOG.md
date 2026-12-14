@@ -1,12 +1,15 @@
 # Changelog
 
-## - 2026-12-11
+## - 2026-12-14
 
 ### Added
-- **GitHub Releases Update Checker**: Check for updates from **MacInfo → Check for Updates…**, **Settings**, or **About**, plus optional silent background checks every 24 hours with architecture-matched `.dmg` asset selection (`arm64` / `x86_64` / `universal`).
-- **Multi-Format System Report Export (`⌘⇧E`)**: Export complete hardware and telemetry reports in **Markdown (`.md`)**, **JSON (`.json`)**, or **Plain Text (`.txt`)** with an optional privacy toggle to redact serial numbers, MAC addresses, and local IPs.
-- **Interactive Bluetooth Control Panel**: Toggle Bluetooth controller power on/off, connect or disconnect paired devices in one click, restart `bluetoothd`, and receive low-battery alerts (`< 15%`).
-- **Live Network Diagnostics & Quick DNS**: Real-time Ping and Jitter sparkline to your gateway router and `1.1.1.1`, packet loss counter, one-click DNS switcher (`Auto DHCP`, `Cloudflare 1.1.1.1`, `Google 8.8.8.8`, `AdGuard DNS`), DNS cache flush, and Keychain Wi-Fi password reveal/copy.
-- **Extended Audio Mixer & Mic Loopback**: Dedicated **Mute** button, Left/Right channel balance slider (`0.0–1.0`), sample rate switcher (`44.1 / 48 / 88.2 / 96 kHz`), full PCM format support (`Float32`, `Int16`, `Int24`, `Int32`) for USB microphones, and live microphone loopback monitoring.
-- **Storage, OpenCore EFI & Peripheral Buses**: Top-5 largest folders analyzer per volume, automatic OpenCore version detection and `config.plist` shortcut on mounted EFI partitions, plus Optical Drive (`CD / DVD / Blu-ray`) and `Thunderbolt / USB4` bus inspectors.
+- Add Record tab in CompactMenuPopoverView with 32-bit float WAV audio, MOV camera capture, and Input Volume slider
+- Add ScreenRecorder using ScreenCaptureKit with 16-bit Linear PCM system/mic audio
+- Support Entire Screen, Entire Screen + Camera (clickable circle/square PiP bubble), Selected Area, and click-to-pick Window
+- Add SCScreenshotManager screenshots saving PNGs to ~/Pictures/MacInfo and copying to clipboard
+- Add customizable 24/7 global hotkeys in SettingsView via Carbon RegisterEventHotKey
+- Add Music, Movies, and Pictures folder shortcuts with auto-reset when recorded files are deleted
+- Add Frequent apps segment with 24/7 MonitorStore launch tracking and Helper/Agent filtering
+- Tear down IOProc on stop to clear the menu bar microphone indicator immediately
+- Add en, ru, de, es, and zh-Hans localizations for all new UI labels
 

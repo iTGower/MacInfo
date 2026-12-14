@@ -1,3 +1,4 @@
+import ScreenCaptureKit
 import AudioToolbox
 //
 //  AudioDeviceManager.swift
@@ -958,6 +959,78 @@ class AudioDeviceManager: ObservableObject {
     @Published var isRecordingVideo: Bool = false
     @Published var videoRecordingDuration: TimeInterval = 0
     @Published var lastVideoURL: URL?
+    @Published var lastScreenshotURL: URL?
+    @Published var isRecordingScreen: Bool = false
+    @Published var screenRecordingDuration: TimeInterval = 0
+    private var screenTimerTask: Task<Void, Never>?
+
+    func startScreenRecording(mode: ScreenCaptureMode, audio: ScreenAudioOption = .systemOnly, window: ShareableWindowInfo? = nil) {
+        if isRecordingScreen { stopScreenRecording(); return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            var region: CGRect? = nil
+            var chosenWindow: SCWindow? = window?.window
+            if mode == .selection {
+                region = await ScreenRecorder.shared.selectRegion()
+                guard region != nil else { return }
+            } else if mode == .window && chosenWindow == nil {
+                chosenWindow = await ScreenRecorder.shared.selectWindowByClick()
+                guard chosenWindow != nil else { return }
+            }
+            let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/MacInfo", isDirectory: true)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let fmt = DateFormatter(); fmt.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+            let url = folder.appendingPathComponent("Screen_\(fmt.string(from: Date())).mov")
+
+            let ok = await ScreenRecorder.shared.start(mode: mode, audio: audio, targetWindow: chosenWindow, region: region, to: url) { [weak self] saved in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.screenTimerTask?.cancel(); self.screenTimerTask = nil; self.isRecordingScreen = false
+                    if let saved, FileManager.default.fileExists(atPath: saved.path) {
+                        self.lastVideoURL = saved; self.latestMediaURL = saved
+                    }
+                }
+            }
+            guard ok else { return }
+            if mode == .fullScreenCamera {
+                CameraOverlayController.shared.show()
+            }
+            self.screenRecordingDuration = 0; self.isRecordingScreen = true
+            self.screenTimerTask?.cancel()
+            self.screenTimerTask = Task { @MainActor [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    guard !Task.isCancelled, let self, self.isRecordingScreen else { break }
+                    self.screenRecordingDuration += 0.5
+                }
+            }
+        }
+    }
+
+    func stopScreenRecording() {
+        screenTimerTask?.cancel(); screenTimerTask = nil
+        CameraOverlayController.shared.hide()
+        ScreenRecorder.shared.stop()
+        isRecordingScreen = false
+    }
+
+    func takeScreenshot(mode: ScreenCaptureMode) {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let folder = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Pictures/MacInfo", isDirectory: true)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let fmt = DateFormatter()
+            fmt.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+            let url = folder.appendingPathComponent("Shot_\(fmt.string(from: Date())).png")
+            let ok = await ScreenRecorder.shared.captureScreenshot(mode: mode, to: url)
+            if ok, FileManager.default.fileExists(atPath: url.path) {
+                self.lastScreenshotURL = url
+                self.latestMediaURL = url
+            }
+        }
+    }
+
     @Published var latestMediaURL: URL?
 
     private var videoSession: AVCaptureSession?
@@ -978,7 +1051,7 @@ class AudioDeviceManager: ObservableObject {
             } else if status == .denied || status == .restricted {
                 return
             }
-            guard let cam = AVCaptureDevice.default(for: .video),
+            guard let cam = CameraOverlayController.preferredVideoDevice(),
                   let camIn = try? AVCaptureDeviceInput(device: cam) else { return }
 
             let session = AVCaptureSession()
@@ -1055,4 +1128,10 @@ class AudioDeviceManager: ObservableObject {
 private final class VideoRecordingSink: NSObject, AVCaptureFileOutputRecordingDelegate {
     static let shared = VideoRecordingSink()
     func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection], error: Error?) {}
+
+
+    
+
+    
+
 }

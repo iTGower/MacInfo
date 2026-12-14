@@ -46,6 +46,7 @@ final class MonitorStore: ObservableObject {
 
     func start() {
         setupWorkspaceTracking()
+        HotkeyManager.shared.start()
         guard monitorTask == nil else { return }
         monitorTask = Task {
             await refresh()

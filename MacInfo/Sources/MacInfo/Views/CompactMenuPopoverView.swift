@@ -38,6 +38,8 @@ private enum MenuAppsFilter: String, CaseIterable, Identifiable {
 struct CompactMenuPopoverView: View {
     @EnvironmentObject var monitor: MonitorStore
     @ObservedObject private var audioManager = AudioDeviceManager.shared
+    @ObservedObject private var screenRecorder = ScreenRecorder.shared
+    @AppStorage("macinfo_window_audio_opt") private var windowAudioRaw: String = ScreenAudioOption.systemOnly.rawValue
     @StateObject private var updater = AppUpdateChecker.shared
     @Environment(\.openWindow) private var openWindow
 
@@ -83,12 +85,16 @@ struct CompactMenuPopoverView: View {
                 if let u = audioManager.lastVideoURL, !FileManager.default.fileExists(atPath: u.path) {
                     audioManager.lastVideoURL = nil
                 }
+                if let u = audioManager.lastScreenshotURL, !FileManager.default.fileExists(atPath: u.path) {
+                    audioManager.lastScreenshotURL = nil
+                }
                 if let u = audioManager.latestMediaURL, !FileManager.default.fileExists(atPath: u.path) {
                     audioManager.latestMediaURL = nil
                 }
                 audioManager.updateVolumeFromSystem(isInput: true)
                 audioManager.activateInputTab()
-            } else if oldValue == .audio && !audioManager.isRecording && !audioManager.isRecordingVideo {
+                Task { await screenRecorder.refreshWindows() }
+            } else if oldValue == .audio && !audioManager.isRecording && !audioManager.isRecordingVideo && !audioManager.isRecordingScreen {
                 audioManager.deactivateInputTab()
             }
         }
@@ -563,82 +569,208 @@ struct CompactMenuPopoverView: View {
             .padding(10)
             .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
 
-            HStack(spacing: 8) {
+            let screenTimer = String(
+                format: "%02d:%02d",
+                Int(audioManager.screenRecordingDuration) / 60,
+                Int(audioManager.screenRecordingDuration) % 60
+            )
+            let idleBlue = Color(red: 0.22, green: 0.44, blue: 0.72)
+            let activeRed = Color(red: 0.72, green: 0.24, blue: 0.24)
+
+            HStack(spacing: 6) {
                 Button {
                     audioManager.toggleRecording()
                 } label: {
-                    Label(audioManager.isRecording ? audioTimer : L("Запись"), systemImage: audioManager.isRecording ? "stop.circle.fill" : "mic.circle")
-                        .frame(maxWidth: .infinity)
+                    Label(
+                        audioManager.isRecording ? audioTimer : L("Звук"),
+                        systemImage: audioManager.isRecording ? "stop.circle.fill" : "mic.circle"
+                    )
+                    .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(audioManager.isRecording ? Color(red: 0.72, green: 0.24, blue: 0.24) : Color(red: 0.22, green: 0.44, blue: 0.72))
+                .tint(audioManager.isRecording ? activeRed : idleBlue)
 
                 Button {
                     audioManager.toggleVideoRecording()
                 } label: {
-                    Label(audioManager.isRecordingVideo ? videoTimer : L("Видео"), systemImage: audioManager.isRecordingVideo ? "stop.circle.fill" : "video.circle")
-                        .frame(maxWidth: .infinity)
+                    Label(
+                        audioManager.isRecordingVideo ? videoTimer : L("Видео"),
+                        systemImage: audioManager.isRecordingVideo ? "stop.circle.fill" : "video.circle"
+                    )
+                    .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(audioManager.isRecordingVideo ? Color(red: 0.72, green: 0.24, blue: 0.24) : Color(red: 0.22, green: 0.44, blue: 0.72))
+                .tint(audioManager.isRecordingVideo ? activeRed : idleBlue)
+
+                if audioManager.isRecordingScreen {
+                    Button {
+                        audioManager.stopScreenRecording()
+                    } label: {
+                        Label(screenTimer, systemImage: "stop.circle.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(activeRed)
+                } else {
+                    let screenAudio = ScreenAudioOption(rawValue: windowAudioRaw) ?? .systemOnly
+                    Menu {
+                        Button {
+                            windowAudioRaw = ScreenAudioOption.none.rawValue
+                        } label: {
+                            Text((screenAudio == .none ? "✓ " : "    ") + L("Без звука"))
+                        }
+                        Button {
+                            windowAudioRaw = ScreenAudioOption.systemOnly.rawValue
+                        } label: {
+                            Text((screenAudio == .systemOnly ? "✓ " : "    ") + L("Системный звук"))
+                        }
+                        Button {
+                            windowAudioRaw = ScreenAudioOption.systemAndMic.rawValue
+                        } label: {
+                            Text((screenAudio == .systemAndMic ? "✓ " : "    ") + L("Системный звук + микрофон"))
+                        }
+
+                        Divider()
+
+                        Button {
+                            audioManager.startScreenRecording(mode: .fullScreen, audio: screenAudio)
+                        } label: {
+                            Label(L("Весь экран"), systemImage: "macwindow.on.rectangle")
+                        }
+                        Button {
+                            audioManager.startScreenRecording(mode: .fullScreenCamera, audio: screenAudio)
+                        } label: {
+                            Label(L("Весь экран + камера"), systemImage: "person.crop.circle.fill")
+                        }
+                        Button {
+                            audioManager.startScreenRecording(mode: .selection, audio: screenAudio)
+                        } label: {
+                            Label(L("Выбранная область"), systemImage: "rectangle.dashed")
+                        }
+                        Button {
+                            audioManager.startScreenRecording(mode: .window, audio: screenAudio)
+                        } label: {
+                            Label(L("Окно"), systemImage: "macwindow")
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "record.circle")
+                            Text(L("Экран"))
+                                .lineLimit(1)
+                        }
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                        .background(idleBlue, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .buttonStyle(.plain)
+                }
+
+                Menu {
+                    Button {
+                        audioManager.takeScreenshot(mode: .fullScreen)
+                    } label: {
+                        Label(L("Весь экран"), systemImage: "macwindow.on.rectangle")
+                    }
+                    Button {
+                        audioManager.takeScreenshot(mode: .selection)
+                    } label: {
+                        Label(L("Выбранная область"), systemImage: "rectangle.dashed")
+                    }
+                    Button {
+                        audioManager.takeScreenshot(mode: .window)
+                    } label: {
+                        Label(L("Окно"), systemImage: "macwindow")
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "camera.viewfinder")
+                        Text(L("Снимок"))
+                            .lineLimit(1)
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+                    .background(idleBlue, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .buttonStyle(.plain)
             }
             .controlSize(.small)
 
-            HStack(spacing: 8) {
+            HStack(spacing: 5) {
                 Button {
-                    let musicDir = FileManager.default.homeDirectoryForCurrentUser
-                        .appendingPathComponent("Music/MacInfo", isDirectory: true)
-                    try? FileManager.default.createDirectory(at: musicDir, withIntermediateDirectories: true)
+                    let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/MacInfo", isDirectory: true)
+                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                     if let url = audioManager.lastRecordingURL, FileManager.default.fileExists(atPath: url.path) {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     } else {
-                        NSWorkspace.shared.open(musicDir)
+                        audioManager.lastRecordingURL = nil
+                        NSWorkspace.shared.open(folder)
                     }
                 } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
                         Image(systemName: "folder")
                             .font(.system(size: 10))
                         Text(audioManager.lastRecordingURL.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0.lastPathComponent : nil } ?? L("Музыка"))
-                            .font(.system(size: 10))
+                            .font(.system(size: 10, weight: .medium))
                             .lineLimit(1)
                             .truncationMode(.middle)
-                        Spacer(minLength: 0)
                     }
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
                     .frame(maxWidth: .infinity)
-                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bordered)
 
                 Button {
-                    let moviesDir = FileManager.default.homeDirectoryForCurrentUser
-                        .appendingPathComponent("Movies/MacInfo", isDirectory: true)
-                    try? FileManager.default.createDirectory(at: moviesDir, withIntermediateDirectories: true)
+                    let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/MacInfo", isDirectory: true)
+                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                     if let url = audioManager.lastVideoURL, FileManager.default.fileExists(atPath: url.path) {
                         NSWorkspace.shared.activateFileViewerSelecting([url])
                     } else {
-                        NSWorkspace.shared.open(moviesDir)
+                        audioManager.lastVideoURL = nil
+                        NSWorkspace.shared.open(folder)
                     }
                 } label: {
-                    HStack(spacing: 5) {
-                        Spacer(minLength: 0)
-                        Text(audioManager.lastVideoURL.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0.lastPathComponent : nil } ?? L("Фильмы"))
-                            .font(.system(size: 10))
-                            .lineLimit(1)
-                            .truncationMode(.middle)
+                    HStack(spacing: 4) {
                         Image(systemName: "folder")
                             .font(.system(size: 10))
+                        Text(audioManager.lastVideoURL.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0.lastPathComponent : nil } ?? L("Фильмы"))
+                            .font(.system(size: 10, weight: .medium))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                     }
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
                     .frame(maxWidth: .infinity)
-                    .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bordered)
+
+                Button {
+                    let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures/MacInfo", isDirectory: true)
+                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    if let url = audioManager.lastScreenshotURL, FileManager.default.fileExists(atPath: url.path) {
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    } else {
+                        audioManager.lastScreenshotURL = nil
+                        NSWorkspace.shared.open(folder)
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "folder")
+                            .font(.system(size: 10))
+                        Text(audioManager.lastScreenshotURL.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0.lastPathComponent : nil } ?? L("Изображения"))
+                            .font(.system(size: 10, weight: .medium))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
             }
+            .controlSize(.mini)
         }
     }
 

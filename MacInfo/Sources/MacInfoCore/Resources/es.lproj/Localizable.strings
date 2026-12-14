@@ -741,7 +741,7 @@
 "Скорость шины" = "Velocidad del bus";
 
 // Added v2.1.0
-"Аудио" = "Audio";
+"Аудио" = "Grabar";
 "Оборудование / Звук" = "Hardware / Sonido";
 "Активные устройства вывода и ввода, громкость и параметры аудиоконтроллера." = "Dispositivos activos de salida y entrada, volumen y detalles del controlador de audio.";
 "Вывод" = "Salida";
@@ -857,3 +857,30 @@
 
 "Частые" = "Frecuentes";
 "Открыть" = "Abrir";
+
+"Звук" = "Audio";
+"Экран" = "Pantalla";
+"Весь экран" = "Toda la pantalla";
+"Выбранная область" = "Área seleccionada";
+
+"Системный звук" = "Audio del sistema";
+"Системный звук + микрофон" = "Audio del sistema + micrófono";
+
+"Снимок" = "Captura";
+"Изображения" = "Imágenes";
+"Горячие клавиши" = "Atajos de teclado";
+"Сбросить" = "Restablecer";
+"Запись звука" = "Grabar audio";
+"Видео с камеры" = "Vídeo de cámara";
+"Запись экрана" = "Grabar pantalla";
+"Снимок области" = "Captura de área";
+"Нажмите клавиши…" = "Pulsa teclas…";
+"Не назначено" = "Sin asignar";
+
+"Запись всего экрана" = "Grabar toda la pantalla";
+"Запись выбранной области" = "Grabar área seleccionada";
+"Запись окна" = "Grabar ventana";
+"Снимок всего экрана" = "Captura de toda la pantalla";
+"Снимок окна" = "Captura de ventana";
+
+"Весь экран + камера" = "Toda la pantalla + cámara";
