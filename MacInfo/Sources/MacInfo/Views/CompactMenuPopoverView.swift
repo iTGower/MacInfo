@@ -22,14 +22,24 @@ private enum MenuPopoverTab: String, CaseIterable, Identifiable {
 private enum MenuAppsFilter: String, CaseIterable, Identifiable {
     case open
     case background
+    case frequent
     var id: Self { self }
 
     var localizedTitle: String {
         switch self {
         case .open: return L("Открытые")
         case .background: return L("Фоновые")
+        case .frequent: return L("Частые")
         }
     }
+}
+
+private struct FrequentAppItem: Identifiable {
+    let bundleID: String
+    let name: String
+    let url: URL
+    let count: Int
+    var id: String { bundleID }
 }
 
 struct CompactMenuPopoverView: View {
@@ -45,6 +55,7 @@ struct CompactMenuPopoverView: View {
     @State private var fanTargets: [Int: Double] = [:]
     @State private var selectedFanIndex: Int? = nil
     @State private var runningApps: [NSRunningApplication] = []
+    @State private var frequentApps: [FrequentAppItem] = []
 
     var body: some View {
         VStack(spacing: 10) {
@@ -66,6 +77,12 @@ struct CompactMenuPopoverView: View {
         }
         .padding(12)
         .frame(width: 388)
+        .onReceive(NotificationCenter.default.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { n in
+            if let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
+                recordAppLaunch(app)
+                reloadApps()
+            }
+        }
         .onAppear {
             reloadApps()
             if let current = monitor.snapshot.fans.first?.current, current >= 1000 {
@@ -84,6 +101,7 @@ struct CompactMenuPopoverView: View {
                 if let u = audioManager.latestMediaURL, !FileManager.default.fileExists(atPath: u.path) {
                     audioManager.latestMediaURL = nil
                 }
+                audioManager.updateVolumeFromSystem(isInput: true)
                 audioManager.activateInputTab()
             } else if oldValue == .audio && !audioManager.isRecording && !audioManager.isRecordingVideo {
                 audioManager.deactivateInputTab()
@@ -293,34 +311,63 @@ struct CompactMenuPopoverView: View {
 
             ScrollView {
                 LazyVStack(spacing: 6) {
-                    ForEach(filtered.prefix(24), id: \.processIdentifier) { app in
-                        HStack(spacing: 8) {
-                            if let icon = app.icon {
-                                Image(nsImage: icon)
+                    if appsFilter == .frequent {
+                        ForEach(frequentApps.prefix(24)) { item in
+                            HStack(spacing: 8) {
+                                Image(nsImage: NSWorkspace.shared.icon(forFile: item.url.path))
                                     .resizable()
                                     .frame(width: 20, height: 20)
-                            }
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(app.localizedName ?? "App")
-                                    .font(.system(size: 12, weight: .medium))
-                                    .lineLimit(1)
-                                Text("PID \(app.processIdentifier)")
-                                    .font(.system(size: 10))
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
-                            }
-                            Spacer()
-                            Button(L("Закрыть")) {
-                                app.terminate()
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                                    reloadApps()
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(item.name)
+                                        .font(.system(size: 12, weight: .medium))
+                                        .lineLimit(1)
+                                    Text("\(item.count)×")
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(.secondary)
+                                        .monospacedDigit()
                                 }
+                                Spacer()
+                                Button(L("Открыть")) {
+                                    let cfg = NSWorkspace.OpenConfiguration()
+                                    cfg.activates = true
+                                    NSWorkspace.shared.openApplication(at: item.url, configuration: cfg) { _, _ in
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { reloadApps() }
+                                    }
+                                }
+                                .controlSize(.mini)
                             }
-                            .controlSize(.mini)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 6)
+                            .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
                         }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 6)
-                        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+                    } else {
+                        ForEach(filtered.prefix(24), id: \.processIdentifier) { app in
+                            HStack(spacing: 8) {
+                                if let icon = app.icon {
+                                    Image(nsImage: icon)
+                                        .resizable()
+                                        .frame(width: 20, height: 20)
+                                }
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(app.localizedName ?? "App")
+                                        .font(.system(size: 12, weight: .medium))
+                                        .lineLimit(1)
+                                    Text("PID \(app.processIdentifier)")
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(.secondary)
+                                        .monospacedDigit()
+                                }
+                                Spacer()
+                                Button(L("Закрыть")) {
+                                    app.terminate()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { reloadApps() }
+                                }
+                                .controlSize(.mini)
+                            }
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 6)
+                            .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+                        }
                     }
                 }
             }
@@ -479,19 +526,54 @@ struct CompactMenuPopoverView: View {
         let barColor: Color = active ? Color(red: 0.20, green: 0.56, blue: 0.36) : Color(red: 0.22, green: 0.44, blue: 0.72)
 
         return VStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(L("Уровень входа")).font(.system(size: 11, weight: .semibold))
-                    Spacer()
-                    Text("\(levelPct)%").font(.system(size: 11, weight: .semibold)).monospacedDigit().foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack {
+                        Text(L("Уровень входа"))
+                            .font(.system(size: 11, weight: .semibold))
+                        Spacer()
+                        Text("\(levelPct)%")
+                            .font(.system(size: 11, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(barColor.opacity(0.18))
+                            Capsule()
+                                .fill(barColor)
+                                .frame(width: max(CGFloat(0), geo.size.width * CGFloat(level)))
+                        }
+                    }
+                    .frame(height: 6)
                 }
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(barColor.opacity(0.18))
-                        Capsule().fill(barColor).frame(width: max(CGFloat(0), geo.size.width * CGFloat(level)))
+
+                Divider()
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(L("Громкость входа"))
+                            .font(.system(size: 11, weight: .semibold))
+                        Spacer()
+                        Text("\(Int((audioManager.inputVolume * 100).rounded()))%")
+                            .font(.system(size: 11, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: 6) {
+                        Image(systemName: audioManager.inputVolume <= 0.001 ? "mic.slash" : "mic")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                        Slider(
+                            value: Binding(
+                                get: { Double(audioManager.inputVolume) },
+                                set: { audioManager.inputVolume = Float($0) }
+                            ),
+                            in: 0...1
+                        )
+                        .controlSize(.small)
                     }
                 }
-                .frame(height: 6)
             }
             .padding(10)
             .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
@@ -619,6 +701,8 @@ struct CompactMenuPopoverView: View {
                 return app.activationPolicy == .regular
             case .background:
                 return app.activationPolicy == .accessory
+            case .frequent:
+                return false
             }
         }
     }
@@ -628,10 +712,49 @@ struct CompactMenuPopoverView: View {
         return "\(totalMinutes / 60) \(L("ч")) \(totalMinutes % 60) \(L("мин"))"
     }
 
+    private func recordAppLaunch(_ app: NSRunningApplication) {
+        guard app.activationPolicy == .regular, let bid = app.bundleIdentifier, bid != Bundle.main.bundleIdentifier else { return }
+        let key = "macinfo_frequent_app_counts"
+        var counts = UserDefaults.standard.dictionary(forKey: key) as? [String: Int] ?? [:]
+        counts[bid, default: 0] += 1
+        UserDefaults.standard.set(counts, forKey: key)
+    }
+
     private func reloadApps() {
-        runningApps = NSWorkspace.shared.runningApplications
+        let all = NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular || $0.activationPolicy == .accessory }
             .sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }
+        runningApps = all
+
+        let key = "macinfo_frequent_app_counts"
+        var counts = UserDefaults.standard.dictionary(forKey: key) as? [String: Int] ?? [:]
+        let myBundle = Bundle.main.bundleIdentifier
+        var seeded = false
+
+        for app in all where app.activationPolicy == .regular {
+            guard let bid = app.bundleIdentifier, bid != myBundle else { continue }
+            if counts[bid] == nil { counts[bid] = 1; seeded = true }
+        }
+
+        if counts.isEmpty {
+            let dirs = [URL(fileURLWithPath: "/Applications"), FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications")]
+            for dir in dirs {
+                let items = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+                for url in items where url.pathExtension == "app" {
+                    if let b = Bundle(url: url), let bid = b.bundleIdentifier, bid != myBundle, counts[bid] == nil {
+                        counts[bid] = 1; seeded = true
+                    }
+                }
+            }
+        }
+
+        if seeded { UserDefaults.standard.set(counts, forKey: key) }
+
+        frequentApps = counts.compactMap { bid, cnt in
+            guard bid != myBundle, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) else { return nil }
+            let name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+            return FrequentAppItem(bundleID: bid, name: name, url: url, count: cnt)
+        }.sorted { $0.count == $1.count ? ($0.name < $1.name) : ($0.count > $1.count) }
     }
 
     private func sensorMax(matching keywords: [String]) -> Double? {
