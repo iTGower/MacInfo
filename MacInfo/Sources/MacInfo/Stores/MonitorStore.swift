@@ -9,6 +9,14 @@ struct MetricPoint: Identifiable {
     let value: Double
 }
 
+struct FrequentAppItem: Identifiable {
+    let bundleID: String
+    let name: String
+    let url: URL
+    let count: Int
+    var id: String { bundleID }
+}
+
 @MainActor
 final class MonitorStore: ObservableObject {
     @Published var snapshot = SystemSnapshot()
@@ -25,6 +33,8 @@ final class MonitorStore: ObservableObject {
     @Published var batteryHistory: [MetricPoint] = []
     @Published var paused = false
     @Published var ready = false
+    @Published var runningApps: [NSRunningApplication] = []
+    @Published var frequentApps: [FrequentAppItem] = []
     @Published var refreshing = false
     @Published var interval: Double = UserDefaults.standard.object(forKey: "refreshInterval") as? Double ?? 2 {
         didSet { UserDefaults.standard.set(interval, forKey: "refreshInterval") }
@@ -32,8 +42,10 @@ final class MonitorStore: ObservableObject {
     private let reader = TelemetryReader()
     private var monitorTask: Task<Void, Never>?
     private var lastWidgetReload: Date = .distantPast
+    private var workspaceObservers: [NSObjectProtocol] = []
 
     func start() {
+        setupWorkspaceTracking()
         guard monitorTask == nil else { return }
         monitorTask = Task {
             await refresh()
@@ -135,5 +147,132 @@ final class MonitorStore: ObservableObject {
     func exportReport() {
         SystemReportExporter.export(hardware: hardware, snapshot: snapshot)
     }
-}
 
+    func setupWorkspaceTracking() {
+        reloadApplications()
+        guard workspaceObservers.isEmpty else { return }
+        let center = NSWorkspace.shared.notificationCenter
+        let launchObs = center.addObserver(
+            forName: NSWorkspace.didLaunchApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            Task { @MainActor [weak self] in
+                if let app { self?.recordAppLaunch(app) }
+                self?.reloadApplications()
+            }
+        }
+        let termObs = center.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.reloadApplications()
+            }
+        }
+        workspaceObservers = [launchObs, termObs]
+    }
+
+    private func isHelperLike(name: String, bundleID: String, path: String?) -> Bool {
+        let lowerName = name.lowercased()
+        let lowerBid = bundleID.lowercased()
+        let blockedTokens = ["helper", "agent", "daemon", "updater", "launcher", "renderer", "plugin", "service", "crashpad"]
+        if blockedTokens.contains(where: { lowerName.contains($0) || lowerBid.contains($0) }) {
+            return true
+        }
+        if let path {
+            let lowerPath = path.lowercased()
+            if lowerPath.hasPrefix("/system/")
+                || lowerPath.contains(".xpc/")
+                || lowerPath.contains("/contents/helpers/")
+                || lowerPath.contains("/contents/frameworks/")
+                || lowerPath.contains("/contents/library/loginitems/") {
+                return true
+            }
+        }
+        return false
+    }
+
+    private func isTrackableUserApp(_ app: NSRunningApplication) -> Bool {
+        guard app.activationPolicy == .regular || app.activationPolicy == .accessory,
+              let bid = app.bundleIdentifier,
+              bid != Bundle.main.bundleIdentifier,
+              !bid.hasPrefix("com.apple.") else { return false }
+        let name = app.localizedName ?? ""
+        return !isHelperLike(name: name, bundleID: bid, path: app.bundleURL?.path)
+    }
+
+    func recordAppLaunch(_ app: NSRunningApplication) {
+        guard isTrackableUserApp(app),
+              let bid = app.bundleIdentifier else { return }
+        let key = "macinfo_frequent_app_counts"
+        var counts = UserDefaults.standard.dictionary(forKey: key) as? [String: Int] ?? [:]
+        counts[bid, default: 0] += 1
+        UserDefaults.standard.set(counts, forKey: key)
+    }
+
+    func reloadApplications() {
+        let all = NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular || $0.activationPolicy == .accessory }
+            .sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }
+        runningApps = all
+
+        let key = "macinfo_frequent_app_counts"
+        var counts = UserDefaults.standard.dictionary(forKey: key) as? [String: Int] ?? [:]
+        let myBundle = Bundle.main.bundleIdentifier
+        var seeded = false
+
+        for app in all where isTrackableUserApp(app) {
+            guard let bid = app.bundleIdentifier else { continue }
+            if counts[bid] == nil {
+                counts[bid] = 1
+                seeded = true
+            }
+        }
+
+        if counts.isEmpty {
+            let dirs = [
+                URL(fileURLWithPath: "/Applications"),
+                FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications")
+            ]
+            for dir in dirs {
+                let items = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+                for url in items where url.pathExtension == "app" {
+                    if let b = Bundle(url: url), let bid = b.bundleIdentifier, bid != myBundle, counts[bid] == nil {
+                        counts[bid] = 1
+                        seeded = true
+                    }
+                }
+            }
+        }
+
+        if seeded {
+            UserDefaults.standard.set(counts, forKey: key)
+        }
+
+        var cleanedCounts = counts
+        var removedStale = false
+        frequentApps = counts.compactMap { bid, cnt in
+            guard bid != myBundle,
+                  !bid.hasPrefix("com.apple."),
+                  let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) else {
+                cleanedCounts.removeValue(forKey: bid)
+                removedStale = true
+                return nil
+            }
+            let name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+            if isHelperLike(name: name, bundleID: bid, path: url.path) {
+                cleanedCounts.removeValue(forKey: bid)
+                removedStale = true
+                return nil
+            }
+            return FrequentAppItem(bundleID: bid, name: name, url: url, count: cnt)
+        }
+        .sorted { $0.count == $1.count ? ($0.name < $1.name) : ($0.count > $1.count) }
+        if removedStale {
+            UserDefaults.standard.set(cleanedCounts, forKey: key)
+        }
+    }
+}

@@ -34,13 +34,6 @@ private enum MenuAppsFilter: String, CaseIterable, Identifiable {
     }
 }
 
-private struct FrequentAppItem: Identifiable {
-    let bundleID: String
-    let name: String
-    let url: URL
-    let count: Int
-    var id: String { bundleID }
-}
 
 struct CompactMenuPopoverView: View {
     @EnvironmentObject var monitor: MonitorStore
@@ -54,8 +47,6 @@ struct CompactMenuPopoverView: View {
     @State private var targetRPM: Double = 1000
     @State private var fanTargets: [Int: Double] = [:]
     @State private var selectedFanIndex: Int? = nil
-    @State private var runningApps: [NSRunningApplication] = []
-    @State private var frequentApps: [FrequentAppItem] = []
 
     var body: some View {
         VStack(spacing: 10) {
@@ -77,20 +68,14 @@ struct CompactMenuPopoverView: View {
         }
         .padding(12)
         .frame(width: 388)
-        .onReceive(NotificationCenter.default.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { n in
-            if let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
-                recordAppLaunch(app)
-                reloadApps()
-            }
-        }
         .onAppear {
-            reloadApps()
+            monitor.reloadApplications()
             if let current = monitor.snapshot.fans.first?.current, current >= 1000 {
                 targetRPM = current
             }
         }
         .onChange(of: tab) { oldValue, next in
-            if next == .apps { reloadApps() }
+            if next == .apps { monitor.reloadApplications() }
             if next == .audio {
                 if let u = audioManager.lastRecordingURL, !FileManager.default.fileExists(atPath: u.path) {
                     audioManager.lastRecordingURL = nil
@@ -291,7 +276,7 @@ struct CompactMenuPopoverView: View {
 
     private var appsTab: some View {
         let filtered = filteredApps
-        let regularCount = runningApps.filter { $0.activationPolicy == .regular }.count
+        let regularCount = monitor.runningApps.filter { $0.activationPolicy == .regular }.count
 
         return VStack(spacing: 8) {
             Picker("", selection: $appsFilter) {
@@ -304,7 +289,7 @@ struct CompactMenuPopoverView: View {
 
             HStack(spacing: 8) {
                 miniStat(title: L("Приложения"), value: "\(regularCount)")
-                miniStat(title: L("Процессы"), value: "\(runningApps.count)")
+                miniStat(title: L("Процессы"), value: "\(monitor.runningApps.count)")
                 miniStat(title: "CPU", value: monitor.snapshot.cpu.usage.map { "\(Int($0.rounded()))%" } ?? "—")
                 miniStat(title: "RAM", value: Fmt.bytes(monitor.snapshot.memory.used))
             }
@@ -312,7 +297,7 @@ struct CompactMenuPopoverView: View {
             ScrollView {
                 LazyVStack(spacing: 6) {
                     if appsFilter == .frequent {
-                        ForEach(frequentApps.prefix(24)) { item in
+                        ForEach(monitor.frequentApps.prefix(24)) { item in
                             HStack(spacing: 8) {
                                 Image(nsImage: NSWorkspace.shared.icon(forFile: item.url.path))
                                     .resizable()
@@ -331,7 +316,7 @@ struct CompactMenuPopoverView: View {
                                     let cfg = NSWorkspace.OpenConfiguration()
                                     cfg.activates = true
                                     NSWorkspace.shared.openApplication(at: item.url, configuration: cfg) { _, _ in
-                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { reloadApps() }
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { monitor.reloadApplications() }
                                     }
                                 }
                                 .controlSize(.mini)
@@ -360,7 +345,7 @@ struct CompactMenuPopoverView: View {
                                 Spacer()
                                 Button(L("Закрыть")) {
                                     app.terminate()
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { reloadApps() }
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { monitor.reloadApplications() }
                                 }
                                 .controlSize(.mini)
                             }
@@ -694,7 +679,7 @@ struct CompactMenuPopoverView: View {
 
     private var filteredApps: [NSRunningApplication] {
         let myBundle = Bundle.main.bundleIdentifier
-        return runningApps.filter { app in
+        return monitor.runningApps.filter { app in
             guard app.bundleIdentifier != myBundle else { return false }
             switch appsFilter {
             case .open:
@@ -712,50 +697,9 @@ struct CompactMenuPopoverView: View {
         return "\(totalMinutes / 60) \(L("ч")) \(totalMinutes % 60) \(L("мин"))"
     }
 
-    private func recordAppLaunch(_ app: NSRunningApplication) {
-        guard app.activationPolicy == .regular, let bid = app.bundleIdentifier, bid != Bundle.main.bundleIdentifier else { return }
-        let key = "macinfo_frequent_app_counts"
-        var counts = UserDefaults.standard.dictionary(forKey: key) as? [String: Int] ?? [:]
-        counts[bid, default: 0] += 1
-        UserDefaults.standard.set(counts, forKey: key)
-    }
 
-    private func reloadApps() {
-        let all = NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular || $0.activationPolicy == .accessory }
-            .sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }
-        runningApps = all
 
-        let key = "macinfo_frequent_app_counts"
-        var counts = UserDefaults.standard.dictionary(forKey: key) as? [String: Int] ?? [:]
-        let myBundle = Bundle.main.bundleIdentifier
-        var seeded = false
 
-        for app in all where app.activationPolicy == .regular {
-            guard let bid = app.bundleIdentifier, bid != myBundle else { continue }
-            if counts[bid] == nil { counts[bid] = 1; seeded = true }
-        }
-
-        if counts.isEmpty {
-            let dirs = [URL(fileURLWithPath: "/Applications"), FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications")]
-            for dir in dirs {
-                let items = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
-                for url in items where url.pathExtension == "app" {
-                    if let b = Bundle(url: url), let bid = b.bundleIdentifier, bid != myBundle, counts[bid] == nil {
-                        counts[bid] = 1; seeded = true
-                    }
-                }
-            }
-        }
-
-        if seeded { UserDefaults.standard.set(counts, forKey: key) }
-
-        frequentApps = counts.compactMap { bid, cnt in
-            guard bid != myBundle, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) else { return nil }
-            let name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
-            return FrequentAppItem(bundleID: bid, name: name, url: url, count: cnt)
-        }.sorted { $0.count == $1.count ? ($0.name < $1.name) : ($0.count > $1.count) }
-    }
 
     private func sensorMax(matching keywords: [String]) -> Double? {
         monitor.snapshot.temperatures
