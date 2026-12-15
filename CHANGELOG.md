@@ -10,5 +10,5 @@
 - Add Security segment in Applications tab auditing signatures, Gatekeeper quarantine, LaunchAgents/Daemons, and hidden Mach-O/script executables
 - Add Heal (unquarantine + re-sign with Keychain certificate & notarization), Quarantine manager with one-click restore, Whitelist manager, and Touch ID/password confirmation before moving items to Trash
 - Add Signing & Security section with Keychain identity picker and Gatekeeper toggle in SettingsView
-- Restrict Frequent apps to installed bundles and reset counts on Mac reboot (kern.boottime)
+- Restrict Frequent apps to installed bundles, reset counts on Mac reboot (kern.boottime), and update localizations (en, ru, de, es, zh-Hans)
 
