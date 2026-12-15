@@ -11,6 +11,10 @@ struct SettingsView: View {
     @AppStorage("autoCheckUpdates") private var autoCheckUpdates = true
     @StateObject private var updater = AppUpdateChecker.shared
     @StateObject private var hotkeys = HotkeyManager.shared
+    @StateObject private var securityScanner = SecurityScanner.shared
+    @AppStorage("macinfo_sec_show_dev_certs") private var showDevCerts = false
+    @AppStorage("macinfo_sec_codesign_identity") private var codesignIdentity = "Ad-Hoc (-)"
+    @AppStorage("macinfo_sec_notary_profile") private var notaryProfile = "" 
     @AppStorage("menuMetrics") private var menuMetrics = MenuBarConfiguration.defaultEncoded
     @State private var launchAtLogin = false
     
@@ -135,6 +139,63 @@ struct SettingsView: View {
                                 }
                                 .labelsHidden()
                                 .fixedSize()
+                            }
+                        }
+                    }
+                }
+
+                // Секция: Подпись и безопасность (SentineliTG)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(L("Подпись и безопасность"))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.primary.opacity(0.45))
+                        .padding(.horizontal, 8)
+
+                    settingsCard {
+                        VStack(spacing: 12) {
+                            Toggle(L("Показывать сертификаты Apple Development"), isOn: $showDevCerts)
+                                .toggleStyle(.switch)
+                                .onChange(of: showDevCerts) { _, _ in
+                                    securityScanner.reloadIdentities()
+                                }
+
+                            HStack {
+                                Text(L("Сертификат подписи"))
+                                Spacer()
+                                Picker("", selection: $codesignIdentity) {
+                                    ForEach(securityScanner.availableIdentities, id: \.self) { id in
+                                        Text(id).tag(id)
+                                    }
+                                }
+                                .labelsHidden()
+                                .frame(width: 240)
+                                .onAppear { securityScanner.reloadIdentities() }
+                            }
+
+                            HStack {
+                                Text(L("Профиль нотаризации"))
+                                Spacer()
+                                TextField("notarytool profile", text: $notaryProfile)
+                                    .textFieldStyle(.roundedBorder)
+                                    .frame(width: 200)
+                            }
+
+                            Divider()
+
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Gatekeeper")
+                                    Text(securityScanner.isGatekeeperEnabled ? L("Gatekeeper включён") : L("Gatekeeper отключён"))
+                                        .font(.caption)
+                                        .foregroundStyle(securityScanner.isGatekeeperEnabled ? Color.secondary : Color.orange)
+                                }
+                                Spacer()
+                                Toggle("", isOn: Binding(
+                                    get: { securityScanner.isGatekeeperEnabled },
+                                    set: { securityScanner.toggleGatekeeper(enable: $0) }
+                                ))
+                                .labelsHidden()
+                                .toggleStyle(.switch)
                             }
                         }
                     }

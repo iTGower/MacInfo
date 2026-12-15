@@ -884,3 +884,42 @@
 "Снимок окна" = "Captura de ventana";
 
 "Весь экран + камера" = "Toda la pantalla + cámara";
+
+"Безопасность" = "Seguridad";
+"Проверить" = "Analizar";
+"Проверка…" = "Analizando…";
+"Сбросить белый список" = "Restablecer lista blanca";
+"Угроз и проблем подписи не найдено" = "No se encontraron amenazas ni problemas de firma";
+"Нажмите «Проверить» для аудита программ, карантина и автозагрузки" = "Pulsa Analizar para revisar apps, cuarentena y arranque";
+"Повреждённая подпись" = "Firma dañada";
+"Карантин Gatekeeper" = "Cuarentena de Gatekeeper";
+"Без подписи" = "App sin firmar";
+"Подозрительный автозапуск" = "Arranque sospechoso";
+"Скрытый исполняемый файл" = "Ejecutable oculto";
+"Лечить (снять карантин и подписать)" = "Reparar (quitar cuarentena y firmar)";
+"В карантин" = "Mover a cuarentena";
+"В Корзину" = "Mover a la Papelera";
+"Доверять" = "Confiar";
+"Действие" = "Acción";
+
+"Подпись и безопасность" = "Firma y seguridad";
+"Показывать сертификаты Apple Development" = "Mostrar certificados Apple Development";
+"Сертификат подписи" = "Certificado de firma";
+"Профиль нотаризации" = "Perfil de notarización";
+"Gatekeeper включён" = "Gatekeeper está activado";
+"Gatekeeper отключён" = "Gatekeeper está desactivado";
+"Снять только карантин" = "Quitar solo cuarentena";
+
+"Карантин" = "Cuarentena";
+"Изолированные файлы" = "Archivos en cuarentena";
+"Открыть папку" = "Abrir carpeta";
+"Карантин пуст" = "La cuarentena está vacía";
+"Восстановить" = "Restaurar";
+
+"Подтвердите удаление: %@" = "Confirmar eliminación de: %@";
+
+"Белый список" = "Lista blanca";
+"Доверенные объекты" = "Elementos de confianza";
+"Очистить всё" = "Borrar todo";
+"Белый список пуст" = "La lista blanca está vacía";
+"Убрать" = "Quitar";

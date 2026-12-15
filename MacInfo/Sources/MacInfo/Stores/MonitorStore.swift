@@ -149,7 +149,29 @@ final class MonitorStore: ObservableObject {
         SystemReportExporter.export(hardware: hardware, snapshot: snapshot)
     }
 
+    private func currentBootEpoch() -> TimeInterval {
+        var tv = timeval()
+        var size = MemoryLayout<timeval>.size
+        var mib: [Int32] = [CTL_KERN, KERN_BOOTTIME]
+        if sysctl(&mib, 2, &tv, &size, nil, 0) == 0, tv.tv_sec > 0 {
+            return TimeInterval(tv.tv_sec)
+        }
+        return Date().timeIntervalSince1970 - ProcessInfo.processInfo.systemUptime
+    }
+
+    private func resetFrequentAppsIfRebooted() {
+        let bootKey = "macinfo_frequent_boot_epoch"
+        let countsKey = "macinfo_frequent_app_counts"
+        let currentBoot = currentBootEpoch()
+        let savedBoot = UserDefaults.standard.double(forKey: bootKey)
+        if savedBoot == 0 || abs(currentBoot - savedBoot) > 5 {
+            UserDefaults.standard.removeObject(forKey: countsKey)
+            UserDefaults.standard.set(currentBoot, forKey: bootKey)
+        }
+    }
+
     func setupWorkspaceTracking() {
+        resetFrequentAppsIfRebooted()
         reloadApplications()
         guard workspaceObservers.isEmpty else { return }
         let center = NSWorkspace.shared.notificationCenter
@@ -206,6 +228,7 @@ final class MonitorStore: ObservableObject {
     }
 
     func recordAppLaunch(_ app: NSRunningApplication) {
+        resetFrequentAppsIfRebooted()
         guard isTrackableUserApp(app),
               let bid = app.bundleIdentifier else { return }
         let key = "macinfo_frequent_app_counts"
@@ -226,29 +249,15 @@ final class MonitorStore: ObservableObject {
         var seeded = false
 
         for app in all where isTrackableUserApp(app) {
-            guard let bid = app.bundleIdentifier else { continue }
+            guard let bid = app.bundleIdentifier,
+                  let bURL = app.bundleURL,
+                  !bURL.path.contains("/.Trash/"),
+                  FileManager.default.fileExists(atPath: bURL.path) else { continue }
             if counts[bid] == nil {
                 counts[bid] = 1
                 seeded = true
             }
         }
-
-        if counts.isEmpty {
-            let dirs = [
-                URL(fileURLWithPath: "/Applications"),
-                FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications")
-            ]
-            for dir in dirs {
-                let items = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
-                for url in items where url.pathExtension == "app" {
-                    if let b = Bundle(url: url), let bid = b.bundleIdentifier, bid != myBundle, counts[bid] == nil {
-                        counts[bid] = 1
-                        seeded = true
-                    }
-                }
-            }
-        }
-
         if seeded {
             UserDefaults.standard.set(counts, forKey: key)
         }
@@ -256,9 +265,12 @@ final class MonitorStore: ObservableObject {
         var cleanedCounts = counts
         var removedStale = false
         frequentApps = counts.compactMap { bid, cnt in
+            let userAppsDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications").path + "/"
             guard bid != myBundle,
                   !bid.hasPrefix("com.apple."),
-                  let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) else {
+                  let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid),
+                  (url.path.hasPrefix("/Applications/") || url.path.hasPrefix(userAppsDir) || url.path.hasPrefix("/System/Applications/")),
+                  FileManager.default.fileExists(atPath: url.appendingPathComponent("Contents/Info.plist").path) else {
                 cleanedCounts.removeValue(forKey: bid)
                 removedStale = true
                 return nil

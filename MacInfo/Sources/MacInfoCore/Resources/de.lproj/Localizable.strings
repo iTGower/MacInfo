@@ -884,3 +884,42 @@
 "Снимок окна" = "Fenster-Bildschirmfoto";
 
 "Весь экран + камера" = "Gesamter Bildschirm + Kamera";
+
+"Безопасность" = "Sicherheit";
+"Проверить" = "Prüfen";
+"Проверка…" = "Prüfung…";
+"Сбросить белый список" = "Whitelist zurücksetzen";
+"Угроз и проблем подписи не найдено" = "Keine Bedrohungen oder Signaturprobleme gefunden";
+"Нажмите «Проверить» для аудита программ, карантина и автозагрузки" = "Klicken Sie auf Prüfen, um Apps, Quarantäne und Autostart zu prüfen";
+"Повреждённая подпись" = "Beschädigte Signatur";
+"Карантин Gatekeeper" = "Gatekeeper-Quarantäne";
+"Без подписи" = "Unsignierte App";
+"Подозрительный автозапуск" = "Verdächtiger Autostart";
+"Скрытый исполняемый файл" = "Versteckte ausführbare Datei";
+"Лечить (снять карантин и подписать)" = "Reparieren (Quarantäne entfernen & signieren)";
+"В карантин" = "In Quarantäne";
+"В Корзину" = "In den Papierkorb";
+"Доверять" = "Vertrauen";
+"Действие" = "Aktion";
+
+"Подпись и безопасность" = "Signierung & Sicherheit";
+"Показывать сертификаты Apple Development" = "Apple Development-Zertifikate anzeigen";
+"Сертификат подписи" = "Signaturzertifikat";
+"Профиль нотаризации" = "Notarisierungsprofil";
+"Gatekeeper включён" = "Gatekeeper ist aktiviert";
+"Gatekeeper отключён" = "Gatekeeper ist deaktiviert";
+"Снять только карантин" = "Nur Quarantäne entfernen";
+
+"Карантин" = "Quarantäne";
+"Изолированные файлы" = "Isolierte Dateien";
+"Открыть папку" = "Ordner öffnen";
+"Карантин пуст" = "Quarantäne ist leer";
+"Восстановить" = "Wiederherstellen";
+
+"Подтвердите удаление: %@" = "Löschen bestätigen: %@";
+
+"Белый список" = "Whitelist";
+"Доверенные объекты" = "Vertrauenswürdige Elemente";
+"Очистить всё" = "Alle löschen";
+"Белый список пуст" = "Whitelist ist leer";
+"Убрать" = "Entfernen";
