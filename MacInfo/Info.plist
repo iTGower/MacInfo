@@ -4,11 +4,13 @@
 <dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>MacInfo uses Bluetooth access to display controller details and connected device status.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>MacInfo uses microphone access to record audio and inspect input levels.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>MacInfo uses the camera to record video clips and picture-in-picture overlays.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>MacInfo uses microphone access to record audio and inspect input levels.</string>
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>MacInfo uses screen recording to capture screen videos, system audio, and screenshots.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>MacInfo uses Speech Recognition to generate .srt subtitles from recorded videos.</string>
 </dict>
 </plist>

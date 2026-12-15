@@ -923,3 +923,64 @@
 "Очистить всё" = "Alle löschen";
 "Белый список пуст" = "Whitelist ist leer";
 "Убрать" = "Entfernen";
+
+"Редактор" = "Editor";
+"Текст" = "Text";
+"Размытие" = "Weichzeichnen";
+"Пикселизация" = "Verpixeln";
+"Заливка" = "Vollton";
+"Фон" = "Hintergrund";
+"Внутренние поля" = "Innenabstand";
+"Углы" = "Ecken";
+"Рамка" = "Rahmen";
+"Поиск данных…" = "Suche läuft…";
+"Скрыть личные данные (AI)" = "Sensible Daten verbergen (AI)";
+"Распознать текст (OCR)" = "Text erkennen (OCR)";
+"Текст скопирован в буфер" = "Text in Zwischenablage kopiert";
+"Слои" = "Ebenen";
+"Закрепить" = "Anheften";
+"Перетащить" = "Ziehen";
+"Скопировать" = "Kopieren";
+"Сохранить" = "Speichern";
+"Редактировать последний снимок" = "Letzten Screenshot bearbeiten";
+
+"Начало" = "Start";
+"Конец" = "Ende";
+"Экспорт MP4" = "MP4 exportieren";
+"Экспорт GIF" = "GIF exportieren";
+"Субтитры SRT" = "SRT-Untertitel";
+"Редактировать последнее видео" = "Letztes Video bearbeiten";
+
+"Коррекция" = "Anpassungen";
+"Повернуть влево" = "Nach links drehen";
+"Повернуть вправо" = "Nach rechts drehen";
+"Отразить по горизонтали" = "Horizontal spiegeln";
+"Отразить по вертикали" = "Vertikal spiegeln";
+"Вставить из буфера обмена" = "Aus Zwischenablage einfügen";
+"Выбрать из файла…" = "Aus Datei wählen…";
+"Сплошной цвет" = "Volltonfarbe";
+"Подстроить под скриншот" = "An Screenshot anpassen";
+"Тень" = "Schatten";
+"Сбросить всё" = "Alles zurücksetzen";
+"Насыщенный" = "Kräftig";
+"Тёплый" = "Warm";
+"Холодный" = "Kalt";
+"Моно" = "Mono";
+"Нуар" = "Noir";
+"Сепия" = "Sepia";
+"Экспозиция" = "Belichtung";
+"Яркость" = "Helligkeit";
+"Контрастность" = "Kontrast";
+"Насыщенность" = "Sättigung";
+"Вставить из буфера в редактор" = "Zwischenablage im Editor öffnen";
+"Открыть фото в редакторе…" = "Bild im Editor öffnen…";
+
+"Снимок с таймером" = "Screenshot mit Timer";
+"Весь экран (3 сек)" = "Gesamter Bildschirm (3 Sek.)";
+"Весь экран (5 сек)" = "Gesamter Bildschirm (5 Sek.)";
+"Весь экран (10 сек)" = "Gesamter Bildschirm (10 Sek.)";
+"Выбранная область (5 сек)" = "Ausgewählter Bereich (5 Sek.)";
+"Окно (5 сек)" = "Fenster (5 Sek.)";
+
+"Открыть видео…" = "Video öffnen…";
+"Открыть видео в редакторе…" = "Video im Editor öffnen…";

@@ -7,5 +7,7 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>MacInfo uses Speech Recognition to generate .srt subtitles from recorded videos.</string>
 </dict>
 </plist>

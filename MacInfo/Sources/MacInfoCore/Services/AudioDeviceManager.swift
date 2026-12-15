@@ -987,7 +987,8 @@ class AudioDeviceManager: ObservableObject {
                     guard let self else { return }
                     self.screenTimerTask?.cancel(); self.screenTimerTask = nil; self.isRecordingScreen = false
                     if let saved, FileManager.default.fileExists(atPath: saved.path) {
-                        self.lastVideoURL = saved; self.latestMediaURL = saved
+                        self.lastVideoURL = saved
+                VideoEditorController.shared.handleNewVideo(at: saved); self.latestMediaURL = saved
                     }
                 }
             }
@@ -1027,6 +1028,7 @@ class AudioDeviceManager: ObservableObject {
             if ok, FileManager.default.fileExists(atPath: url.path) {
                 self.lastScreenshotURL = url
                 self.latestMediaURL = url
+                ScreenshotEditorController.shared.handleNewScreenshot(at: url)
             }
         }
     }
@@ -1127,7 +1129,13 @@ class AudioDeviceManager: ObservableObject {
 
 private final class VideoRecordingSink: NSObject, AVCaptureFileOutputRecordingDelegate {
     static let shared = VideoRecordingSink()
-    func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection], error: Error?) {}
+    func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection], error: Error?) {
+        Task { @MainActor in
+            if FileManager.default.fileExists(atPath: outputFileURL.path) {
+                VideoEditorController.shared.handleNewVideo(at: outputFileURL)
+            }
+        }
+    }
 
 
     

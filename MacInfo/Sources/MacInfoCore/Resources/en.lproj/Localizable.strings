@@ -918,3 +918,64 @@
 "Очистить всё" = "Clear All";
 "Белый список пуст" = "Whitelist is empty";
 "Убрать" = "Remove";
+
+"Редактор" = "Editor";
+"Текст" = "Text";
+"Размытие" = "Blur";
+"Пикселизация" = "Pixelate";
+"Заливка" = "Solid";
+"Фон" = "Background";
+"Внутренние поля" = "Padding";
+"Углы" = "Corners";
+"Рамка" = "Border";
+"Поиск данных…" = "Scanning…";
+"Скрыть личные данные (AI)" = "Hide Sensitive Data (AI)";
+"Распознать текст (OCR)" = "Recognize Text (OCR)";
+"Текст скопирован в буфер" = "Text copied to clipboard";
+"Слои" = "Layers";
+"Закрепить" = "Pin";
+"Перетащить" = "Drag";
+"Скопировать" = "Copy";
+"Сохранить" = "Save";
+"Редактировать последний снимок" = "Edit Last Screenshot";
+
+"Начало" = "Start";
+"Конец" = "End";
+"Экспорт MP4" = "Export MP4";
+"Экспорт GIF" = "Export GIF";
+"Субтитры SRT" = "Subtitles SRT";
+"Редактировать последнее видео" = "Edit Last Video";
+
+"Коррекция" = "Adjustments";
+"Повернуть влево" = "Rotate Left";
+"Повернуть вправо" = "Rotate Right";
+"Отразить по горизонтали" = "Flip Horizontal";
+"Отразить по вертикали" = "Flip Vertical";
+"Вставить из буфера обмена" = "Paste from Clipboard";
+"Выбрать из файла…" = "Choose from File…";
+"Сплошной цвет" = "Solid Color";
+"Подстроить под скриншот" = "Match Screenshot";
+"Тень" = "Shadow";
+"Сбросить всё" = "Reset All";
+"Насыщенный" = "Vivid";
+"Тёплый" = "Warm";
+"Холодный" = "Cool";
+"Моно" = "Mono";
+"Нуар" = "Noir";
+"Сепия" = "Sepia";
+"Экспозиция" = "Exposure";
+"Яркость" = "Brightness";
+"Контрастность" = "Contrast";
+"Насыщенность" = "Saturation";
+"Вставить из буфера в редактор" = "Paste Clipboard to Editor";
+"Открыть фото в редакторе…" = "Open Image in Editor…";
+
+"Снимок с таймером" = "Timed Screenshot";
+"Весь экран (3 сек)" = "Entire Screen (3 sec)";
+"Весь экран (5 сек)" = "Entire Screen (5 sec)";
+"Весь экран (10 сек)" = "Entire Screen (10 sec)";
+"Выбранная область (5 сек)" = "Selected Area (5 sec)";
+"Окно (5 сек)" = "Window (5 sec)";
+
+"Открыть видео…" = "Open Video…";
+"Открыть видео в редакторе…" = "Open Video in Editor…";

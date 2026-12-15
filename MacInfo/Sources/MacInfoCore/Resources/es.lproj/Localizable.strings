@@ -923,3 +923,64 @@
 "Очистить всё" = "Borrar todo";
 "Белый список пуст" = "La lista blanca está vacía";
 "Убрать" = "Quitar";
+
+"Редактор" = "Editor";
+"Текст" = "Texto";
+"Размытие" = "Desenfoque";
+"Пикселизация" = "Pixelar";
+"Заливка" = "Relleno";
+"Фон" = "Fondo";
+"Внутренние поля" = "Relleno interior";
+"Углы" = "Esquinas";
+"Рамка" = "Borde";
+"Поиск данных…" = "Buscando…";
+"Скрыть личные данные (AI)" = "Ocultar datos personales (IA)";
+"Распознать текст (OCR)" = "Reconocer texto (OCR)";
+"Текст скопирован в буфер" = "Texto copiado al portapapeles";
+"Слои" = "Capas";
+"Закрепить" = "Fijar";
+"Перетащить" = "Arrastrar";
+"Скопировать" = "Copiar";
+"Сохранить" = "Guardar";
+"Редактировать последний снимок" = "Editar última captura";
+
+"Начало" = "Inicio";
+"Конец" = "Fin";
+"Экспорт MP4" = "Exportar MP4";
+"Экспорт GIF" = "Exportar GIF";
+"Субтитры SRT" = "Subtítulos SRT";
+"Редактировать последнее видео" = "Editar último video";
+
+"Коррекция" = "Ajustes";
+"Повернуть влево" = "Girar a la izquierda";
+"Повернуть вправо" = "Girar a la derecha";
+"Отразить по горизонтали" = "Voltear horizontalmente";
+"Отразить по вертикали" = "Voltear verticalmente";
+"Вставить из буфера обмена" = "Pegar del portapapeles";
+"Выбрать из файла…" = "Elegir de archivo…";
+"Сплошной цвет" = "Color sólido";
+"Подстроить под скриншот" = "Ajustar a la captura";
+"Тень" = "Sombra";
+"Сбросить всё" = "Restablecer todo";
+"Насыщенный" = "Intenso";
+"Тёплый" = "Cálido";
+"Холодный" = "Frío";
+"Моно" = "Mono";
+"Нуар" = "Noir";
+"Сепия" = "Sepia";
+"Экспозиция" = "Exposición";
+"Яркость" = "Brillo";
+"Контрастность" = "Contraste";
+"Насыщенность" = "Saturación";
+"Вставить из буфера в редактор" = "Pegar portapapeles en editor";
+"Открыть фото в редакторе…" = "Abrir imagen en editor…";
+
+"Снимок с таймером" = "Captura con temporizador";
+"Весь экран (3 сек)" = "Pantalla completa (3 s)";
+"Весь экран (5 сек)" = "Pantalla completa (5 s)";
+"Весь экран (10 сек)" = "Pantalla completa (10 s)";
+"Выбранная область (5 сек)" = "Área seleccionada (5 s)";
+"Окно (5 сек)" = "Ventana (5 s)";
+
+"Открыть видео…" = "Abrir video…";
+"Открыть видео в редакторе…" = "Abrir video en editor…";
