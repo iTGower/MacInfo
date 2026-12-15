@@ -23,6 +23,7 @@ private enum MenuAppsFilter: String, CaseIterable, Identifiable {
     case open
     case background
     case frequent
+    case security
     var id: Self { self }
 
     var localizedTitle: String {
@@ -30,6 +31,7 @@ private enum MenuAppsFilter: String, CaseIterable, Identifiable {
         case .open: return L("Открытые")
         case .background: return L("Фоновые")
         case .frequent: return L("Частые")
+        case .security: return L("Безопасность")
         }
     }
 }
@@ -39,12 +41,15 @@ struct CompactMenuPopoverView: View {
     @EnvironmentObject var monitor: MonitorStore
     @ObservedObject private var audioManager = AudioDeviceManager.shared
     @ObservedObject private var screenRecorder = ScreenRecorder.shared
+    @ObservedObject private var securityScanner = SecurityScanner.shared
     @AppStorage("macinfo_window_audio_opt") private var windowAudioRaw: String = ScreenAudioOption.systemOnly.rawValue
     @StateObject private var updater = AppUpdateChecker.shared
     @Environment(\.openWindow) private var openWindow
 
     @State private var tab: MenuPopoverTab = .monitor
     @State private var appsFilter: MenuAppsFilter = .open
+    @State private var showQuarantineList = false
+    @State private var showWhitelist = false
     @State private var manualFan = false
     @State private var targetRPM: Double = 1000
     @State private var fanTargets: [Int: Double] = [:]
@@ -302,7 +307,187 @@ struct CompactMenuPopoverView: View {
 
             ScrollView {
                 LazyVStack(spacing: 6) {
-                    if appsFilter == .frequent {
+                    if appsFilter == .security {
+                        HStack(spacing: 5) {
+                            Button {
+                                showQuarantineList = false
+                                showWhitelist = false
+                                securityScanner.startScan()
+                            } label: {
+                                HStack(spacing: 4) {
+                                    if securityScanner.isScanning {
+                                        ProgressView().controlSize(.mini)
+                                    } else {
+                                        Image(systemName: "shield.lefthalf.filled")
+                                    }
+                                    Text(securityScanner.isScanning ? L("Проверка…") : L("Проверить"))
+                                        .lineLimit(1)
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                            .disabled(securityScanner.isScanning)
+
+                            Button {
+                                securityScanner.reloadQuarantine()
+                                showWhitelist = false
+                                showQuarantineList.toggle()
+                            } label: {
+                                HStack(spacing: 3) {
+                                    Image(systemName: "lock.shield")
+                                    Text("\(L("Карантин")) (\(securityScanner.quarantinedItems.count))")
+                                        .lineLimit(1)
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+
+                            Button {
+                                showQuarantineList = false
+                                showWhitelist.toggle()
+                            } label: {
+                                HStack(spacing: 3) {
+                                    Image(systemName: "checkmark.shield")
+                                    Text("\(L("Белый список")) (\(securityScanner.whitelistedPaths.count))")
+                                        .lineLimit(1)
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 2)
+
+                        if showWhitelist {
+                            HStack {
+                                Text(L("Доверенные объекты"))
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                if !securityScanner.whitelistedPaths.isEmpty {
+                                    Button(L("Очистить всё")) {
+                                        securityScanner.resetWhitelist()
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.mini)
+                                }
+                            }
+                            .padding(.horizontal, 9)
+                            .padding(.top, 2)
+
+                            if securityScanner.whitelistedPaths.isEmpty {
+                                Text(L("Белый список пуст"))
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 8)
+                            } else {
+                                ForEach(securityScanner.whitelistedPaths, id: \.self) { path in
+                                    HStack(spacing: 8) {
+                                        Image(nsImage: NSWorkspace.shared.icon(forFile: path))
+                                            .resizable()
+                                            .frame(width: 18, height: 18)
+
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent)
+                                                .font(.system(size: 12, weight: .medium))
+                                                .lineLimit(1)
+                                            Text(path)
+                                                .font(.system(size: 9))
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(1)
+                                                .truncationMode(.middle)
+                                        }
+
+                                        Spacer()
+
+                                        Button(L("Убрать")) {
+                                            securityScanner.removeFromWhitelist(path)
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .controlSize(.mini)
+                                    }
+                                    .padding(.horizontal, 9)
+                                }
+                            }
+                        } else
+
+                        if showQuarantineList {
+                            HStack {
+                                Text(L("Изолированные файлы"))
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Button(L("Открыть папку")) {
+                                    securityScanner.openQuarantineFolder()
+                                }
+                                .buttonStyle(.plain)
+                                .font(.system(size: 10))
+                                .foregroundStyle(Color.accentColor)
+                            }
+                            .padding(.horizontal, 9)
+                            .padding(.top, 2)
+
+                            if securityScanner.quarantinedItems.isEmpty {
+                                Text(L("Карантин пуст"))
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 8)
+                            } else {
+                                ForEach(securityScanner.quarantinedItems) { qItem in
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "lock.doc")
+                                            .font(.system(size: 14))
+                                            .foregroundStyle(.orange)
+                                            .frame(width: 20, height: 20)
+
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(qItem.originalName)
+                                                .font(.system(size: 12, weight: .medium))
+                                                .lineLimit(1)
+                                            Text(qItem.originalPath)
+                                                .font(.system(size: 9))
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(1)
+                                                .truncationMode(.middle)
+                                        }
+
+                                        Spacer()
+
+                                        Button(L("Восстановить")) {
+                                            securityScanner.restoreFromQuarantine(qItem)
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .controlSize(.mini)
+
+                                        Button(role: .destructive) {
+                                            securityScanner.deleteFromQuarantine(qItem)
+                                        } label: {
+                                            Image(systemName: "trash")
+                                        }
+                                        .buttonStyle(.bordered)
+                                        .controlSize(.mini)
+                                    }
+                                    .padding(.horizontal, 9)
+                                }
+                            }
+                        } else
+
+                        if securityScanner.findings.isEmpty {
+                            Text(securityScanner.hasScanned ? L("Угроз и проблем подписи не найдено") : L("Нажмите «Проверить» для аудита программ, карантина и автозагрузки"))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 8)
+                        } else {
+                            ForEach(securityScanner.findings) { item in
+                                securityFindingRow(item)
+                            }
+                        }
+                    } else if appsFilter == .frequent {
                         ForEach(monitor.frequentApps.prefix(24)) { item in
                             HStack(spacing: 8) {
                                 Image(nsImage: NSWorkspace.shared.icon(forFile: item.url.path))
@@ -809,6 +994,73 @@ struct CompactMenuPopoverView: View {
         .controlSize(.small)
     }
 
+    @ViewBuilder
+    private func securityFindingRow(_ item: SecurityFinding) -> some View {
+        HStack(spacing: 8) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: item.url.path))
+                .resizable()
+                .frame(width: 20, height: 20)
+
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 4) {
+                    Text(item.name)
+                        .font(.system(size: 12, weight: .medium))
+                        .lineLimit(1)
+                    if let arch = item.arch {
+                        Text(arch)
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(Color.primary.opacity(0.08), in: Capsule())
+                    }
+                }
+                Text(
+                    item.kind == .brokenSignature ? L("Повреждённая подпись") :
+                    item.kind == .quarantined ? L("Карантин Gatekeeper") :
+                    item.kind == .unsignedApp ? L("Без подписи") :
+                    item.kind == .suspiciousLaunchAgent ? L("Подозрительный автозапуск") :
+                    L("Скрытый исполняемый файл")
+                )
+                    .font(.system(size: 10))
+                    .foregroundStyle(item.kind == .brokenSignature || item.kind == .hiddenExecutable ? .red : .orange)
+                    .lineLimit(1)
+            }
+
+            Spacer()
+
+            Menu {
+                if item.kind.isHealCandidate {
+                    Button { securityScanner.heal(item) } label: {
+                        Label { Text(L("Лечить (снять карантин и подписать)")) } icon: { Image(systemName: "wand.and.stars") }
+                    }
+                    Button { securityScanner.unquarantineOnly(item) } label: {
+                        Label { Text(L("Снять только карантин")) } icon: { Image(systemName: "lock.open") }
+                    }
+                    Divider()
+                }
+                Button { securityScanner.revealInFinder(item) } label: {
+                    Label { Text(L("Показать в Finder")) } icon: { Image(systemName: "folder") }
+                }
+                Button { securityScanner.moveToQuarantine(item) } label: {
+                    Label { Text(L("В карантин")) } icon: { Image(systemName: "lock.shield") }
+                }
+                Button(role: .destructive) { securityScanner.moveToTrash(item) } label: {
+                    Label { Text(L("В Корзину")) } icon: { Image(systemName: "trash") }
+                }
+                Divider()
+                Button { securityScanner.trust(item) } label: {
+                    Label { Text(L("Доверять")) } icon: { Image(systemName: "checkmark.shield") }
+                }
+            } label: {
+                Text(L("Действие"))
+            }
+            .menuStyle(.borderedButton)
+            .controlSize(.mini)
+        }
+        .padding(.horizontal, 9)
+    }
+
     private var filteredApps: [NSRunningApplication] {
         let myBundle = Bundle.main.bundleIdentifier
         return monitor.runningApps.filter { app in
@@ -818,7 +1070,7 @@ struct CompactMenuPopoverView: View {
                 return app.activationPolicy == .regular
             case .background:
                 return app.activationPolicy == .accessory
-            case .frequent:
+            case .frequent, .security:
                 return false
             }
         }

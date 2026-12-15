@@ -879,3 +879,42 @@
 "Снимок окна" = "Window Screenshot";
 
 "Весь экран + камера" = "Entire Screen + Camera";
+
+"Безопасность" = "Security";
+"Проверить" = "Scan";
+"Проверка…" = "Scanning…";
+"Сбросить белый список" = "Reset Whitelist";
+"Угроз и проблем подписи не найдено" = "No threats or signature issues found";
+"Нажмите «Проверить» для аудита программ, карантина и автозагрузки" = "Click Scan to audit apps, quarantine, and launch agents";
+"Повреждённая подпись" = "Broken Signature";
+"Карантин Gatekeeper" = "Gatekeeper Quarantine";
+"Без подписи" = "Unsigned App";
+"Подозрительный автозапуск" = "Suspicious Launch Agent";
+"Скрытый исполняемый файл" = "Hidden Executable / Script";
+"Лечить (снять карантин и подписать)" = "Heal (Unquarantine & Re-sign)";
+"В карантин" = "Move to Quarantine";
+"В Корзину" = "Move to Trash";
+"Доверять" = "Trust";
+"Действие" = "Action";
+
+"Подпись и безопасность" = "Signing & Security";
+"Показывать сертификаты Apple Development" = "Show Apple Development certificates";
+"Сертификат подписи" = "Code signing identity";
+"Профиль нотаризации" = "Notarization profile";
+"Gatekeeper включён" = "Gatekeeper is enabled";
+"Gatekeeper отключён" = "Gatekeeper is disabled";
+"Снять только карантин" = "Remove quarantine only";
+
+"Карантин" = "Quarantine";
+"Изолированные файлы" = "Quarantined Items";
+"Открыть папку" = "Open Folder";
+"Карантин пуст" = "Quarantine is empty";
+"Восстановить" = "Restore";
+
+"Подтвердите удаление: %@" = "Confirm deletion of: %@";
+
+"Белый список" = "Whitelist";
+"Доверенные объекты" = "Trusted Items";
+"Очистить всё" = "Clear All";
+"Белый список пуст" = "Whitelist is empty";
+"Убрать" = "Remove";
