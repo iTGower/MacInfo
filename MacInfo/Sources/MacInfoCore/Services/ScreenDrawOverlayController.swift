@@ -102,78 +102,168 @@ private struct LiveScreenDrawToolbarView: View {
     @AppStorage("macinfo_livedraw_bold") private var isBold: Bool = true
     @AppStorage("macinfo_livedraw_italic") private var isItalic: Bool = false
     @AppStorage("macinfo_livedraw_pill") private var hasPill: Bool = true
+
+    private let fontSizes: [Double] = [14.0, 18.0, 24.0, 32.0]
+    private let fontDesigns: [(id: String, title: String)] = [
+        ("default", "Sans"),
+        ("rounded", "Round"),
+        ("monospaced", "Mono"),
+        ("serif", "Serif")
+    ]
+    private let tools: [(id: String, icon: String)] = [
+        ("pen", "pencil.tip"),
+        ("arrow", "arrow.up.right"),
+        ("rect", "rectangle"),
+        ("text", "textformat"),
+        ("eraser", "eraser")
+    ]
+    private let colors: [(id: String, color: Color)] = [
+        ("red", .red),
+        ("yellow", .yellow),
+        ("green", .green),
+        ("blue", .blue)
+    ]
+
     var body: some View {
         VStack(spacing: 6) {
             if tool == "text" && !controller.isClickThrough {
-                HStack(spacing: 6) {
-                    ForEach(Array(arrayLiteral: 14.0, 18.0, 24.0, 32.0), id: \.self) { sz in
-                        Button { fontSize = sz } label: {
-                            Text("\(Int(sz))").font(.system(size: 11, weight: .semibold))
-                                .padding(.horizontal, 6).padding(.vertical, 3)
-                                .background(fontSize == sz ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 5))
-                                .foregroundStyle(fontSize == sz ? .white : .primary)
-                        }.buttonStyle(.plain)
-                    }
-                    Divider().frame(height: 14)
-                    ForEach(Array(arrayLiteral: ("default", "Sans"), ("rounded", "Round"), ("monospaced", "Mono"), ("serif", "Serif")), id: \.0) { d in
-                        Button { fontDesign = d.0 } label: {
-                            Text(d.1).font(.system(size: 11, weight: .medium))
-                                .padding(.horizontal, 6).padding(.vertical, 3)
-                                .background(fontDesign == d.0 ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 5))
-                                .foregroundStyle(fontDesign == d.0 ? .white : .primary)
-                        }.buttonStyle(.plain)
-                    }
-                    Divider().frame(height: 14)
-                    Button { isBold.toggle() } label: {
-                        Text("B").font(.system(size: 12, weight: .bold)).frame(width: 22, height: 22)
-                            .background(isBold ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 5))
-                            .foregroundStyle(isBold ? .white : .primary)
-                    }.buttonStyle(.plain)
-                    Button { isItalic.toggle() } label: {
-                        Text("I").font(.system(size: 12).italic()).frame(width: 22, height: 22)
-                            .background(isItalic ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 5))
-                            .foregroundStyle(isItalic ? .white : .primary)
-                    }.buttonStyle(.plain)
-                    Button { hasPill.toggle() } label: {
-                        Image(systemName: hasPill ? "rectangle.fill" : "rectangle.dashed").font(.system(size: 11)).frame(width: 24, height: 22)
-                            .background(hasPill ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 5))
-                            .foregroundStyle(hasPill ? .white : .primary)
-                    }.buttonStyle(.plain)
-                }
-                .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(.ultraThickMaterial, in: Capsule())
-                .overlay(Capsule().stroke(Color.primary.opacity(0.15), lineWidth: 1))
+                textOptionsBar
             }
-            HStack(spacing: 8) {
-                ForEach(Array(arrayLiteral: ("pen", "pencil.tip"), ("arrow", "arrow.up.right"), ("rect", "rectangle"), ("text", "textformat"), ("eraser", "eraser")), id: \.0) { item in
-                    Button { tool = item.0; controller.setClickThrough(false) } label: {
-                        Image(systemName: item.1).frame(width: 26, height: 26)
-                            .background(tool == item.0 && !controller.isClickThrough ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 6))
-                            .foregroundStyle(tool == item.0 && !controller.isClickThrough ? .white : .primary)
-                    }.buttonStyle(.plain)
-                }
-                Divider().frame(height: 18)
-                ForEach(Array(arrayLiteral: ("red", Color.red), ("yellow", Color.yellow), ("green", Color.green), ("blue", Color.blue)), id: \.0) { c in
-                    Circle().fill(c.1).frame(width: 16, height: 16)
-                        .overlay(Circle().stroke(Color.white, lineWidth: colorName == c.0 ? 2 : 0))
-                        .onTapGesture { colorName = c.0; controller.setClickThrough(false) }
-                }
-                Divider().frame(height: 18)
-                Button { controller.setClickThrough(!controller.isClickThrough) } label: {
-                    Image(systemName: controller.isClickThrough ? "cursorarrow.click.2" : "hand.raised")
-                        .frame(width: 26, height: 26)
-                        .background(controller.isClickThrough ? Color.orange : Color.clear, in: RoundedRectangle(cornerRadius: 6))
-                        .foregroundStyle(controller.isClickThrough ? .white : .primary)
-                }.buttonStyle(.plain)
-                Button { NotificationCenter.default.post(name: Notification.Name("MacInfoLiveDrawUndo"), object: nil) } label: { Image(systemName: "arrow.uturn.backward").frame(width: 24, height: 24) }.buttonStyle(.plain)
-                Button { NotificationCenter.default.post(name: Notification.Name("MacInfoLiveDrawClear"), object: nil) } label: { Image(systemName: "trash").frame(width: 24, height: 24) }.buttonStyle(.plain)
-                Button { controller.saveSnapshot() } label: { Image(systemName: "square.and.arrow.down").foregroundStyle(.green).frame(width: 24, height: 24) }.buttonStyle(.plain)
-                Button { controller.stop() } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.red).font(.title3) }.buttonStyle(.plain)
-            }
-            .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(.ultraThickMaterial, in: Capsule())
-            .overlay(Capsule().stroke(Color.primary.opacity(0.15), lineWidth: 1))
+            mainToolbar
         }
+    }
+
+    private var textOptionsBar: some View {
+        HStack(spacing: 6) {
+            ForEach(fontSizes, id: \.self) { sz in
+                Button { fontSize = sz } label: {
+                    Text("\(Int(sz))")
+                        .font(.system(size: 11, weight: .semibold))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(fontSize == sz ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 5))
+                        .foregroundStyle(fontSize == sz ? .white : .primary)
+                }
+                .buttonStyle(.plain)
+            }
+
+            Divider().frame(height: 14)
+
+            ForEach(fontDesigns, id: \.id) { d in
+                Button { fontDesign = d.id } label: {
+                    Text(d.title)
+                        .font(.system(size: 11, weight: .medium))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(fontDesign == d.id ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 5))
+                        .foregroundStyle(fontDesign == d.id ? .white : .primary)
+                }
+                .buttonStyle(.plain)
+            }
+
+            Divider().frame(height: 14)
+
+            Button { isBold.toggle() } label: {
+                Text("B")
+                    .font(.system(size: 12, weight: .bold))
+                    .frame(width: 22, height: 22)
+                    .background(isBold ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 5))
+                    .foregroundStyle(isBold ? .white : .primary)
+            }
+            .buttonStyle(.plain)
+
+            Button { isItalic.toggle() } label: {
+                Text("I")
+                    .font(.system(size: 12).italic())
+                    .frame(width: 22, height: 22)
+                    .background(isItalic ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 5))
+                    .foregroundStyle(isItalic ? .white : .primary)
+            }
+            .buttonStyle(.plain)
+
+            Button { hasPill.toggle() } label: {
+                Image(systemName: hasPill ? "rectangle.fill" : "rectangle.dashed")
+                    .font(.system(size: 11))
+                    .frame(width: 24, height: 22)
+                    .background(hasPill ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 5))
+                    .foregroundStyle(hasPill ? .white : .primary)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(.ultraThickMaterial, in: Capsule())
+        .overlay(Capsule().stroke(Color.primary.opacity(0.15), lineWidth: 1))
+    }
+
+    private var mainToolbar: some View {
+        HStack(spacing: 8) {
+            ForEach(tools, id: \.id) { item in
+                let isSelected = tool == item.id && !controller.isClickThrough
+                Button {
+                    tool = item.id
+                    controller.setClickThrough(false)
+                } label: {
+                    Image(systemName: item.icon)
+                        .frame(width: 26, height: 26)
+                        .background(isSelected ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                        .foregroundStyle(isSelected ? .white : .primary)
+                }
+                .buttonStyle(.plain)
+            }
+
+            Divider().frame(height: 18)
+
+            ForEach(colors, id: \.id) { item in
+                Circle()
+                    .fill(item.color)
+                    .frame(width: 16, height: 16)
+                    .overlay(Circle().stroke(Color.white, lineWidth: colorName == item.id ? 2 : 0))
+                    .onTapGesture {
+                        colorName = item.id
+                        controller.setClickThrough(false)
+                    }
+            }
+
+            Divider().frame(height: 18)
+
+            actionButtons
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.ultraThickMaterial, in: Capsule())
+        .overlay(Capsule().stroke(Color.primary.opacity(0.15), lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        Button { controller.setClickThrough(!controller.isClickThrough) } label: {
+            Image(systemName: controller.isClickThrough ? "cursorarrow.click.2" : "hand.raised")
+                .frame(width: 26, height: 26)
+                .background(controller.isClickThrough ? Color.orange : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                .foregroundStyle(controller.isClickThrough ? .white : .primary)
+        }
+        .buttonStyle(.plain)
+
+        Button { NotificationCenter.default.post(name: Notification.Name("MacInfoLiveDrawUndo"), object: nil) } label: {
+            Image(systemName: "arrow.uturn.backward").frame(width: 24, height: 24)
+        }
+        .buttonStyle(.plain)
+
+        Button { NotificationCenter.default.post(name: Notification.Name("MacInfoLiveDrawClear"), object: nil) } label: {
+            Image(systemName: "trash").frame(width: 24, height: 24)
+        }
+        .buttonStyle(.plain)
+
+        Button { controller.saveSnapshot() } label: {
+            Image(systemName: "square.and.arrow.down").foregroundStyle(.green).frame(width: 24, height: 24)
+        }
+        .buttonStyle(.plain)
+
+        Button { controller.stop() } label: {
+            Image(systemName: "xmark.circle.fill").foregroundStyle(.red).font(.title3)
+        }
+        .buttonStyle(.plain)
     }
 }
 private struct LiveScreenDrawCanvasView: View {
