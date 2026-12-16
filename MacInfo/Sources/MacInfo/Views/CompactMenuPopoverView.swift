@@ -793,14 +793,14 @@ struct CompactMenuPopoverView: View {
                         }
                         Divider()
                         Button {
-                            ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 3) {
+                            AppDelegate.closeMenuBarExtra(); ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 3) {
                                 audioManager.toggleVideoRecording()
                             }
                         } label: {
                             Label { Text(L("Запись с камеры (3 сек)")) } icon: { Image(systemName: "timer") }
                         }
                         Button {
-                            ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 5) {
+                            AppDelegate.closeMenuBarExtra(); ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 5) {
                                 audioManager.toggleVideoRecording()
                             }
                         } label: {
@@ -812,7 +812,7 @@ struct CompactMenuPopoverView: View {
                                 Label { Text(L("Редактировать последнее видео")) } icon: { Image(systemName: "scissors") }
                             }
                         }
-                        Button { VideoEditorController.shared.openFromFilePanel() } label: {
+                        Button { AppDelegate.closeMenuBarExtra(); VideoEditorController.shared.openFromFilePanel() } label: {
                             Label { Text(L("Открыть видео в редакторе…")) } icon: { Image(systemName: "film.stack") }
                         }
                     } label: {
@@ -860,31 +860,38 @@ struct CompactMenuPopoverView: View {
                         Divider()
 
                         Button {
-                            audioManager.startScreenRecording(mode: .fullScreen, audio: screenAudio)
+                            AppDelegate.closeMenuBarExtra(); audioManager.startScreenRecording(mode: .fullScreen, audio: screenAudio)
                         } label: {
                             Label(L("Весь экран"), systemImage: "macwindow.on.rectangle")
                         }
                         Button {
-                            audioManager.startScreenRecording(mode: .fullScreenCamera, audio: screenAudio)
+                            AppDelegate.closeMenuBarExtra(); audioManager.startScreenRecording(mode: .fullScreenCamera, audio: screenAudio)
                         } label: {
                             Label(L("Весь экран + камера"), systemImage: "person.crop.circle.fill")
                         }
                         Button {
-                            audioManager.startScreenRecording(mode: .selection, audio: screenAudio)
+                            AppDelegate.closeMenuBarExtra(); audioManager.startScreenRecording(mode: .selection, audio: screenAudio)
                         } label: {
                             Label(L("Выбранная область"), systemImage: "rectangle.dashed")
                         }
                         Button {
-                            audioManager.startScreenRecording(mode: .window, audio: screenAudio)
+                            AppDelegate.closeMenuBarExtra(); audioManager.startScreenRecording(mode: .window, audio: screenAudio)
                         } label: {
                             Label(L("Окно"), systemImage: "macwindow")
                         }
                         Divider()
-                        Button { ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 3) { audioManager.startScreenRecording(mode: .fullScreen, audio: screenAudio) } } label: {
+                        Button { AppDelegate.closeMenuBarExtra(); ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 3) { AppDelegate.closeMenuBarExtra(); audioManager.startScreenRecording(mode: .fullScreen, audio: screenAudio) } } label: {
                             Label { Text(L("Весь экран (3 сек)")) } icon: { Image(systemName: "timer") }
                         }
-                        Button { ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 5) { audioManager.startScreenRecording(mode: .fullScreen, audio: screenAudio) } } label: {
+                        Button { AppDelegate.closeMenuBarExtra(); ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 5) { AppDelegate.closeMenuBarExtra(); audioManager.startScreenRecording(mode: .fullScreen, audio: screenAudio) } } label: {
                             Label { Text(L("Весь экран (5 сек)")) } icon: { Image(systemName: "timer") }
+                        }
+                        Divider()
+                        Button {
+                            audioManager.recordScreenAsGIF = true
+                            AppDelegate.closeMenuBarExtra(); audioManager.startScreenRecording(mode: .selection, audio: .none)
+                        } label: {
+                            Label { Text(L("Записать GIF (область)")) } icon: { Image(systemName: "sparkles.rectangle.stack") }
                         }
                         Divider()
                         if let lastVid = audioManager.lastVideoURL, FileManager.default.fileExists(atPath: lastVid.path) {
@@ -892,7 +899,7 @@ struct CompactMenuPopoverView: View {
                                 Label { Text(L("Редактировать последнее видео")) } icon: { Image(systemName: "scissors") }
                             }
                         }
-                        Button { VideoEditorController.shared.openFromFilePanel() } label: {
+                        Button { AppDelegate.closeMenuBarExtra(); VideoEditorController.shared.openFromFilePanel() } label: {
                             Label { Text(L("Открыть видео в редакторе…")) } icon: { Image(systemName: "film.stack") }
                         }
                     } label: {
@@ -914,32 +921,36 @@ struct CompactMenuPopoverView: View {
 
                 Menu {
                     Button {
-                        audioManager.takeScreenshot(mode: .fullScreen)
+                        AppDelegate.closeMenuBarExtra(); audioManager.takeScreenshot(mode: .fullScreen)
                     } label: {
                         Label(L("Весь экран"), systemImage: "macwindow.on.rectangle")
                     }
                     Button {
-                        audioManager.takeScreenshot(mode: .selection)
+                        AppDelegate.closeMenuBarExtra(); audioManager.takeScreenshot(mode: .selection)
                     } label: {
                         Label(L("Выбранная область"), systemImage: "rectangle.dashed")
                     }
                     Button {
-                        audioManager.takeScreenshot(mode: .window)
+                        AppDelegate.closeMenuBarExtra(); audioManager.takeScreenshot(mode: .window)
                     } label: {
                         Label(L("Окно"), systemImage: "macwindow")
                     }
                     Divider()
-                    Button { ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 3) { audioManager.takeScreenshot(mode: .fullScreen) } } label: {
+                    Button { AppDelegate.closeMenuBarExtra(); ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 3) { AppDelegate.closeMenuBarExtra(); audioManager.takeScreenshot(mode: .fullScreen) } } label: {
                         Label { Text(L("Весь экран (3 сек)")) } icon: { Image(systemName: "timer") }
                     }
-                    Button { ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 5) { audioManager.takeScreenshot(mode: .fullScreen) } } label: {
+                    Button { AppDelegate.closeMenuBarExtra(); ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 5) { AppDelegate.closeMenuBarExtra(); audioManager.takeScreenshot(mode: .fullScreen) } } label: {
                         Label { Text(L("Весь экран (5 сек)")) } icon: { Image(systemName: "timer") }
                     }
-                    Button { ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 5) { audioManager.takeScreenshot(mode: .selection) } } label: {
+                    Button { AppDelegate.closeMenuBarExtra(); ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 5) { AppDelegate.closeMenuBarExtra(); audioManager.takeScreenshot(mode: .selection) } } label: {
                         Label { Text(L("Выбранная область (5 сек)")) } icon: { Image(systemName: "crop") }
                     }
-                    Button { ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 5) { audioManager.takeScreenshot(mode: .window) } } label: {
+                    Button { AppDelegate.closeMenuBarExtra(); ScreenshotEditorController.shared.scheduleDelayedScreenshot(seconds: 5) { AppDelegate.closeMenuBarExtra(); audioManager.takeScreenshot(mode: .window) } } label: {
                         Label { Text(L("Окно (5 сек)")) } icon: { Image(systemName: "macwindow") }
+                    }
+                    Divider()
+                    Button { AppDelegate.closeMenuBarExtra(); ScreenDrawOverlayController.shared.toggle() } label: {
+                        Label { Text(L("Рисовать на экране")) } icon: { Image(systemName: "pencil.tip.crop.circle") }
                     }
                     if let lastShot = audioManager.lastScreenshotURL, FileManager.default.fileExists(atPath: lastShot.path) {
                         Divider()
@@ -948,10 +959,10 @@ struct CompactMenuPopoverView: View {
                         }
                     }
                     Divider()
-                    Button { ScreenshotEditorController.shared.openClipboardImage() } label: {
+                    Button { AppDelegate.closeMenuBarExtra(); ScreenshotEditorController.shared.openClipboardImage() } label: {
                         Label { Text(L("Вставить из буфера в редактор")) } icon: { Image(systemName: "doc.on.clipboard") }
                     }
-                    Button { ScreenshotEditorController.shared.openFromFilePanel() } label: {
+                    Button { AppDelegate.closeMenuBarExtra(); ScreenshotEditorController.shared.openFromFilePanel() } label: {
                         Label { Text(L("Открыть фото в редакторе…")) } icon: { Image(systemName: "photo.badge.plus") }
                     }
                 } label: {

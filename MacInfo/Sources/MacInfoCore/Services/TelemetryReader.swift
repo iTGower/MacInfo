@@ -20,7 +20,8 @@ public actor TelemetryReader {
         h.gpuDevices = HardwareDetails.graphics()
         h.model = sysString("hw.model") ?? "Mac"
         h.modelName = h.model
-        h.chip = sysString("machdep.cpu.brand_string") ?? "Apple Silicon"
+        let rawBrand = sysString("machdep.cpu.brand_string") ?? "Apple Silicon"
+        h.chip = rawBrand.replacingOccurrences(of: "(R)", with: "").replacingOccurrences(of: "(TM)", with: "").replacingOccurrences(of: "  ", with: " ").trimmingCharacters(in: .whitespaces)
         h.graphics = h.chip
         h.coreCount = max(1, Int(ms_sysctl_uint("hw.logicalcpu")))
         h.performanceCores = Int(ms_sysctl_uint("hw.perflevel0.physicalcpu"))
@@ -34,7 +35,8 @@ public actor TelemetryReader {
            let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
             reportedOS = (root["SPSoftwareDataType"] as? [[String: Any]])?.first?["os_version"] as? String
             if let item = (root["SPHardwareDataType"] as? [[String: Any]])?.first {
-                h.modelName = item["machine_name"] as? String ?? h.model
+                let baseName = item["machine_name"] as? String ?? h.model
+                h.modelName = Self.resolveMarketingModelName(fallback: baseName)
                 h.serial = item["serial_number"] as? String
                 h.chip = item["chip_type"] as? String ?? h.chip
             }
@@ -183,6 +185,29 @@ public actor TelemetryReader {
         }
     }
     
+    private static func resolveMarketingModelName(fallback: String) -> String {
+        let productEntry = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/product")
+        if productEntry != 0 {
+            defer { IOObjectRelease(productEntry) }
+            if let prop = IORegistryEntryCreateCFProperty(productEntry, "product-name" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() {
+                if let str = prop as? String, !str.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    return str.trimmingCharacters(in: CharacterSet(charactersIn: "\0 \n\r\t"))
+                }
+                if let data = prop as? Data, let str = String(data: data, encoding: .utf8) {
+                    let clean = str.trimmingCharacters(in: CharacterSet(charactersIn: "\0 \n\r\t"))
+                    if !clean.isEmpty { return clean }
+                }
+            }
+        }
+        let plistURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Preferences/com.apple.SystemProfiler.plist")
+        if let dict = NSDictionary(contentsOf: plistURL),
+           let cpuNames = dict["CPU Names"] as? [String: String],
+           let found = cpuNames.values.first(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
+            return found.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return fallback
+    }
+
     private func sysString(_ key: String) -> String? {
         var buffer = [CChar](repeating: 0, count: 512)
         return ms_sysctl_string(key, &buffer, 512) > 0 ? String(cString: buffer) : nil

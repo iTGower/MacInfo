@@ -39,6 +39,15 @@ struct MacInfoApp: App {
                                for window in NSApp.windows where window.identifier?.rawValue == "main" || window.canBecomeMain {
                                    window.isOpaque = false
                                    window.backgroundColor = .clear
+                                   window.makeKeyAndOrderFront(nil)
+                               }
+                               NSApp.setActivationPolicy(.regular)
+                               NSApp.activate(ignoringOtherApps: true)
+                               DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                                   NSApp.activate(ignoringOtherApps: true)
+                                   (NSApp.delegate as? AppDelegate)?.stripUnusedTopMenus()
+                               }
+                               if false {
                                }
                            }
                            
@@ -83,6 +92,10 @@ struct MacInfoApp: App {
                     VideoEditorController.shared.openFromFilePanel()
                 }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
+                Button(L("Рисовать на экране")) {
+                    ScreenDrawOverlayController.shared.toggle()
+                }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
                 Divider()
                 Button(L("Папка снимков в Finder")) {
                     let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures/MacInfo")
@@ -139,6 +152,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func installMenuFilter() {
         stripUnusedTopMenus()
+        DispatchQueue.main.async { self.stripUnusedTopMenus() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.stripUnusedTopMenus() }
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in
+                (NSApp.delegate as? AppDelegate)?.stripUnusedTopMenus()
+            }
+        }
         menuObserver = NSApp.mainMenu?.observe(\.items, options: [.new]) { _, _ in
             DispatchQueue.main.async {
                 (NSApp.delegate as? AppDelegate)?.stripUnusedTopMenus()
@@ -146,7 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func stripUnusedTopMenus() {
+    func stripUnusedTopMenus() {
         guard let items = NSApp.mainMenu?.items else { return }
         for item in items where hiddenMenuTitles.contains(item.title) {
             if !item.isHidden { item.isHidden = true }

@@ -28,12 +28,12 @@ struct DeviceSummaryCard: View {
                     .gridColumnAlignment(.trailing)
                 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(h.modelName)
+                    Text(h.modelName.components(separatedBy: " (").first ?? h.modelName)
                         .font(.system(size: 20, weight: .bold))
                     Text(h.os)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.primary.opacity(0.75))
-                    Text("\(h.model) · \(h.architecture)")
+                    Text(h.modelName == h.model ? "\(h.model) · \(h.architecture)" : "\(h.modelName) - \(h.model)")
                         .font(.system(size: 12))
                         .foregroundStyle(.primary.opacity(0.65))
                 }

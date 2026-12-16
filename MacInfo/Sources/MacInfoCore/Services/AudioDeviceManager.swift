@@ -964,6 +964,7 @@ class AudioDeviceManager: ObservableObject {
     @Published var screenRecordingDuration: TimeInterval = 0
     private var screenTimerTask: Task<Void, Never>?
 
+    public var recordScreenAsGIF: Bool = false
     func startScreenRecording(mode: ScreenCaptureMode, audio: ScreenAudioOption = .systemOnly, window: ShareableWindowInfo? = nil) {
         if isRecordingScreen { stopScreenRecording(); return }
         Task { @MainActor [weak self] in
@@ -988,7 +989,19 @@ class AudioDeviceManager: ObservableObject {
                     self.screenTimerTask?.cancel(); self.screenTimerTask = nil; self.isRecordingScreen = false
                     if let saved, FileManager.default.fileExists(atPath: saved.path) {
                         self.lastVideoURL = saved
-                VideoEditorController.shared.handleNewVideo(at: saved); self.latestMediaURL = saved
+                        self.latestMediaURL = saved
+                        if self.recordScreenAsGIF {
+                            self.recordScreenAsGIF = false
+                            let dur = max(0.5, self.screenRecordingDuration)
+                            if let gifURL = await VideoProcessingTools.exportGIF(sourceURL: saved, startSec: 0, endSec: dur, fps: 12) {
+                                try? FileManager.default.removeItem(at: saved)
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.writeObjects(Array(arrayLiteral: gifURL as NSURL))
+                                NSWorkspace.shared.activateFileViewerSelecting(Array(arrayLiteral: gifURL))
+                            }
+                        } else {
+                            VideoEditorController.shared.handleNewVideo(at: saved)
+                        }
                     }
                 }
             }
