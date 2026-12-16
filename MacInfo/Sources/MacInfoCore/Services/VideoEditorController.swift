@@ -93,6 +93,7 @@ final class VideoEditorController: ObservableObject {
         if FileManager.default.fileExists(atPath: moviesDir.path) {
             panel.directoryURL = moviesDir
         }
+        NSApp.activate(ignoringOtherApps: true)
         if panel.runModal() == .OK, let url = panel.url {
             openEditor(for: url)
         }

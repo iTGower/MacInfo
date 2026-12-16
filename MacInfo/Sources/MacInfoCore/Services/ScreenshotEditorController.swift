@@ -172,6 +172,7 @@ final class ScreenshotEditorController: ObservableObject {
         panel.allowedContentTypes = Array(arrayLiteral: .png, .jpeg, .heic, .tiff)
         panel.allowsMultipleSelection = false
         panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures/MacInfo")
+        NSApp.activate(ignoringOtherApps: true)
         if panel.runModal() == .OK, let url = panel.url { openEditor(for: url) }
     }
     func openEditor(for url: URL) {

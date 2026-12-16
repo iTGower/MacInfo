@@ -34,7 +34,6 @@ struct MacInfoApp: App {
                     AppUpdateChecker.shared.checkIfNeeded() }
                        .onAppear {
                            WidgetCenter.shared.reloadAllTimelines()
-                           hideUnusedMenus()
                            
                            DispatchQueue.main.async {
                                for window in NSApp.windows where window.identifier?.rawValue == "main" || window.canBecomeMain {
@@ -61,6 +60,15 @@ struct MacInfoApp: App {
         .commands {
             AboutCommands()
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .saveItem) {}
+            CommandGroup(replacing: .printItem) {}
+            CommandGroup(replacing: .undoRedo) {}
+            CommandGroup(replacing: .pasteboard) {}
+            CommandGroup(replacing: .textEditing) {}
+            CommandGroup(replacing: .textFormatting) {}
+            CommandGroup(replacing: .toolbar) {}
+            CommandGroup(replacing: .sidebar) {}
+            CommandGroup(replacing: .help) {}
             CommandMenu(L("Мониторинг")) {
                 Button(monitor.paused ? L("Продолжить мониторинг") : L("Приостановить мониторинг")) { monitor.paused.toggle() }
                     .keyboardShortcut("p", modifiers: [.command, .shift])
@@ -69,6 +77,32 @@ struct MacInfoApp: App {
                 Divider()
                 Button(L("Экспортировать отчёт…")) { monitor.exportReport() }
                     .keyboardShortcut("e", modifiers: [.command, .shift])
+            }
+            CommandMenu(L("Редакторы")) {
+                Button(L("Редактор снимков экрана…")) {
+                    ScreenshotEditorController.shared.openFromFilePanel()
+                }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+                Button(L("Вставить из буфера в редактор")) {
+                    ScreenshotEditorController.shared.openClipboardImage()
+                }
+                .keyboardShortcut("v", modifiers: [.command, .shift])
+                Divider()
+                Button(L("Видеоредактор…")) {
+                    VideoEditorController.shared.openFromFilePanel()
+                }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
+                Divider()
+                Button(L("Папка снимков в Finder")) {
+                    let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures/MacInfo")
+                    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    NSWorkspace.shared.activateFileViewerSelecting([dir])
+                }
+                Button(L("Папка видео в Finder")) {
+                    let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/MacInfo")
+                    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    NSWorkspace.shared.activateFileViewerSelecting([dir])
+                }
             }
         }
         Settings {
@@ -98,23 +132,36 @@ struct MacInfoApp: App {
         .menuBarExtraStyle(.window)
     }
     
-    private func hideUnusedMenus() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            guard let mainMenu = NSApp.mainMenu else { return }
-            let menusToHide: Set<String> = [
-                "File", "Файл", "文件", "Archivo", "Ablage",
-                "Edit", "Правка", "编辑", "Edición", "Bearbeiten",
-                "View", "Вид", "显示", "Visualización", "Ver", "Darstellung",
-                "Help", "Справка", "帮助", "Ayuda", "Hilfe"
-            ]
-            for item in mainMenu.items where menusToHide.contains(item.title) {
-                item.isHidden = true
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var menuObserver: NSKeyValueObservation?
+    private let hiddenMenuTitles: Set<String> = [
+        "File", "Файл", "文件", "Archivo", "Ablage",
+        "Edit", "Правка", "编辑", "Edición", "Bearbeiten",
+        "Format", "Формат", "格式", "Formato",
+        "View", "Вид", "显示", "Visualización", "Ver", "Darstellung",
+        "Window", "Окно", "窗口", "Ventana", "Fenster",
+        "Help", "Справка", "帮助", "Ayuda", "Hilfe"
+    ]
+
+    private func installMenuFilter() {
+        stripUnusedTopMenus()
+        menuObserver = NSApp.mainMenu?.observe(\.items, options: [.new]) { _, _ in
+            DispatchQueue.main.async {
+                (NSApp.delegate as? AppDelegate)?.stripUnusedTopMenus()
             }
         }
     }
-}
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+    private func stripUnusedTopMenus() {
+        guard let items = NSApp.mainMenu?.items else { return }
+        for item in items where hiddenMenuTitles.contains(item.title) {
+            if !item.isHidden { item.isHidden = true }
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let defaults = UserDefaults.standard
         let startMinimized = defaults.bool(forKey: "startMinimized")
@@ -127,6 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.activate(ignoringOtherApps: true)
         }
 
+        installMenuFilter()
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleWindowWillClose(_:)),
@@ -167,7 +215,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func handleWindowDidBecomeKey(_ notification: Notification) {
         guard let activeWindow = notification.object as? NSWindow,
               isMainAppWindow(activeWindow) else { return }
+        if NSApp.activationPolicy() != .regular {
+            NSApp.setActivationPolicy(.regular)
+        }
+        NSApp.activate(ignoringOtherApps: true)
         AppDelegate.closeMenuBarExtra()
+        stripUnusedTopMenus()
     }
 
     private func isMainAppWindow(_ window: NSWindow) -> Bool {
