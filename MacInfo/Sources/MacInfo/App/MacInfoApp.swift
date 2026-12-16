@@ -60,15 +60,6 @@ struct MacInfoApp: App {
         .commands {
             AboutCommands()
             CommandGroup(replacing: .newItem) {}
-            CommandGroup(replacing: .saveItem) {}
-            CommandGroup(replacing: .printItem) {}
-            CommandGroup(replacing: .undoRedo) {}
-            CommandGroup(replacing: .pasteboard) {}
-            CommandGroup(replacing: .textEditing) {}
-            CommandGroup(replacing: .textFormatting) {}
-            CommandGroup(replacing: .toolbar) {}
-            CommandGroup(replacing: .sidebar) {}
-            CommandGroup(replacing: .help) {}
             CommandMenu(L("Мониторинг")) {
                 Button(monitor.paused ? L("Продолжить мониторинг") : L("Приостановить мониторинг")) { monitor.paused.toggle() }
                     .keyboardShortcut("p", modifiers: [.command, .shift])
