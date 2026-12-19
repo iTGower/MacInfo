@@ -333,7 +333,7 @@
 			shellScript = (
 				"set -e",
 				"",
-				"REPO_ROOT=\"${SRCROOT}/..\"",
+				"REPO_ROOT=\"${SRCROOT}\"",
 				"COLIBRI_SRC=\"${REPO_ROOT}/Vendor/Colibri\"",
 				"LIBOMP_SRC=\"/opt/homebrew/opt/libomp/lib/libomp.dylib\"",
 				"PY_ARM_SRC=\"${REPO_ROOT}/Vendor/Python/arm64/python\"",
