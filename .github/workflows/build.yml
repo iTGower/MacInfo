@@ -39,8 +39,34 @@ jobs:
       - name: Select Xcode version
         run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 
-      - name: Install dmgbuild
-        run: python3 -m pip install --break-system-packages --ignore-installed dmgbuild
+      - name: Install dmgbuild & libomp
+        run: |
+          python3 -m pip install --break-system-packages --ignore-installed dmgbuild
+          brew install libomp
+
+      - name: Prepare Colibri & Portable Python
+        run: |
+          mkdir -p Vendor/Colibri/c-x86_64 Vendor/Python/arm64 Vendor/Python/x86_64
+
+          git clone --depth 1 https://github.com /tmp/colibri_repo
+          cp -R /tmp/colibri_repo/c Vendor/Colibri/c
+
+          # Сборка arm64 движков (с OpenMP)
+          make -C Vendor/Colibri/c -j$(sysctl -n hw.ncpu) colibri glm53 inkling mimo qwen36 qwen38
+
+          # Сборка x86_64 движков (AVX2 + FMA без внешних зависимостей)
+          cp -R /tmp/colibri_repo/c /tmp/colibri_x86
+          for name in colibri glm53 inkling mimo qwen36 qwen38; do
+            make -C /tmp/colibri_x86 -j$(sysctl -n hw.ncpu) "$name" OMPDIR=/nonexistent EXTRA_CFLAGS="-arch x86_64 -O3 -march=haswell -mfma -ffast-math" EXTRA_LDFLAGS="-arch x86_64" || true
+            [ -f "/tmp/colibri_x86/$name" ] && cp -f "/tmp/colibri_x86/$name" "Vendor/Colibri/c-x86_64/$name"
+          done
+
+          # Загрузка портативного Python (arm64 и x86_64)
+          curl -fL "https://github.com" -o /tmp/py-arm.tar.gz
+          tar -xzf /tmp/py-arm.tar.gz -C Vendor/Python/arm64
+
+          curl -fL "https://github.com" -o /tmp/py-x86.tar.gz
+          tar -xzf /tmp/py-x86.tar.gz -C Vendor/Python/x86_64
 
       - name: Run build script
         run: |
