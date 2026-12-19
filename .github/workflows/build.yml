@@ -48,7 +48,7 @@ jobs:
         run: |
           mkdir -p Vendor/Colibri/c-x86_64 Vendor/Python/arm64 Vendor/Python/x86_64
 
-          git clone --depth 1 https://github.comJustVugg/colibri.git /tmp/colibri_repo
+          git clone --depth 1 https://https://github.com/colibri.git /tmp/colibri_repo
           cp -R /tmp/colibri_repo/c Vendor/Colibri/c
 
           # Сборка arm64 движков (с OpenMP)
@@ -62,10 +62,10 @@ jobs:
           done
 
           # Загрузка портативного Python (arm64 и x86_64)
-          curl -fL "https://github.comindygreg/python-build-standalone/releases/download/20241016/cpython-3.12.7+20241016-aarch64-apple-darwin-install_only_stripped.tar.gz" -o /tmp/py-arm.tar.gz
+          curl -fL "https://https://github.com/python-build-standalone/releases/download/20241016/cpython-3.12.7+20241016-aarch64-apple-darwin-install_only_stripped.tar.gz" -o /tmp/py-arm.tar.gz
           tar -xzf /tmp/py-arm.tar.gz -C Vendor/Python/arm64
 
-          curl -fL "https://github.comindygreg/python-build-standalone/releases/download/20241016/cpython-3.12.7+20241016-x86_64-apple-darwin-install_only_stripped.tar.gz" -o /tmp/py-x86.tar.gz
+          curl -fL "https://https://github.com/python-build-standalone/releases/download/20241016/cpython-3.12.7+20241016-x86_64-apple-darwin-install_only_stripped.tar.gz" -o /tmp/py-x86.tar.gz
           tar -xzf /tmp/py-x86.tar.gz -C Vendor/Python/x86_64
 
 
