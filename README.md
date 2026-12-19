@@ -9,7 +9,7 @@
 [![Build Status](https://github.com/iTGower/MacInfo/actions/workflows/build.yml/badge.svg)](https://github.com/iTGower/MacInfo/actions/workflows/build.yml)
 
 **Your Mac. At a glance. All data stays on your Mac.**
-A comprehensive native macOS system telemetry, hardware monitoring, cooling control, and maintenance suite featuring a modern translucent glass interface and customizable menu bar widgets.
+A comprehensive native macOS system telemetry, hardware monitoring, cooling control, local AI diagnostics, and maintenance suite featuring a modern translucent glass interface and customizable menu bar widgets.
 
 ---
 
@@ -33,6 +33,29 @@ Track real-time CPU load, RAM breakdown, GPU utilization, SSD throughput, networ
     <td width="50%"><img src="screenshots/menubar.png" alt="Menu Bar Live Telemetry Popover"></td>
   </tr>
 </table>
+
+---
+
+## Local AI Assistant (Colibri)
+
+MacInfo integrates an **autonomous local AI engine powered by Colibri** that runs 100% offline on your Mac with zero cloud dependencies, accounts, or telemetry leaving your device. The inference engine and portable Python runtimes (`arm64` and `x86_64`) are bundled inside the app—no Homebrew or system Python installation is required.
+
+### Built-in AI Capabilities
+* **Monitor — AI Load Diagnostics:** Evaluates real-time CPU/GPU load, thermal sensors, memory pressure, fan speed, and active processes.
+* **Security — AI Report Audit:** Reviews Gatekeeper, SIP, quarantined downloads, and launch agents with actionable recommendations.
+* **Cleaner — AI Tips:** Analyzes scanned cache, log, and temporary file categories before deletion to highlight what is safe to remove.
+* **Screenshot Editor — AI: Translate & Explain:** Combines Apple Vision OCR with local AI to translate captured text or explain error logs and code snippets.
+* **Video Editor — AI Translate SRT:** Transcribes and translates `.srt` subtitles while preserving original timestamps, saving a ready-to-use `*.AI.srt` file.
+* **Privacy & Security — AI Signing & Notarization Assistant:** Audits `codesign` / `notarytool` settings and explains build or notarization error logs.
+
+### Setup & Model Selection
+1. Open **MacInfo Settings (`Cmd + ,`)** and select **Intelligence** in the left sidebar.
+2. Choose and download a model suited to your Mac's RAM capacity (stored locally in `~/colibri-models`):
+   * **8–16 GB RAM (MacBook Air, base MacBook Pro, Mac mini):** `Ternary-Bonsai 4B (Fast)` (~1.2 GB) or `Ternary-Bonsai 9B (Balanced)` (~2.6 GB, recommended).
+   * **16–24 GB RAM:** `Ternary-Bonsai 27B` (~7.8 GB) or `Qwen 3.8 27B (Compact IQ2)` (~8.6 GB).
+   * **24–32+ GB RAM (MacBook Pro M1–M4 Pro / Max):** `Qwen 4 35B-A3B (MoE IQ3)`, `Qwen 3 Coder 30B-A3B`, `Qwen 3.8 27B (Full Q4)`, `Qwen 3.6 35B-A3B (Full)`, or `Qwen 4 35B-A3B (Full Q4)`.
+   * **64–128+ GB RAM (Mac Studio / Mac Pro):** `GLM 5.3 (Pro)` (~38 GB) or `DeepSeek V4 Flash` (~58 GB).
+3. The engine starts automatically when you use any AI feature and unloads from RAM after **5 minutes** of inactivity. Responses automatically match the interface language (**English, Russian, German, Spanish, or Simplified Chinese**).
 
 ---
 
@@ -84,7 +107,7 @@ Monitor real-time network throughput, gateway & `1.1.1.1` Ping/Jitter diagnostic
 
 ## App Uninstaller, Settings & About
 
-Completely uninstall applications together with their leftover caches and preferences, customize polling intervals and menu bar indicators, and check for GitHub updates.
+Completely uninstall applications together with their leftover caches and preferences, configure polling intervals, menu bar indicators, hotkeys, signing tools, and local AI models in a clean sidebar-driven Settings window, and check for GitHub updates.
 
 <table>
   <tr>

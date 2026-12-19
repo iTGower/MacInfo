@@ -42,6 +42,11 @@ struct CompactMenuPopoverView: View {
     @ObservedObject private var audioManager = AudioDeviceManager.shared
     @ObservedObject private var screenRecorder = ScreenRecorder.shared
     @ObservedObject private var securityScanner = SecurityScanner.shared
+    @State private var ai = LocalAIService.shared
+    @State private var aiAuditResult: String?
+    @State private var isRunningAIAudit = false
+    @State private var monitorAIResult: String?
+    @State private var isRunningMonitorAI = false
     @AppStorage("macinfo_window_audio_opt") private var windowAudioRaw: String = ScreenAudioOption.systemOnly.rawValue
     @StateObject private var updater = AppUpdateChecker.shared
     @Environment(\.openWindow) private var openWindow
@@ -282,6 +287,67 @@ struct CompactMenuPopoverView: View {
                     color: .blue
                 )
             }
+        
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Button {
+                        Task {
+                            isRunningMonitorAI = true
+                            defer { isRunningMonitorAI = false }
+                            let snap = monitor.snapshot
+                            let cpuStr = snap.cpu.usage.map { "\(Int($0.rounded()))%" } ?? "—"
+                            let cpuTempStr = snap.cpuTemperature.map { "\(Int($0.rounded()))°C" } ?? "—"
+                            let gpuStr = snap.gpu.map { "\(Int($0.rounded()))%" } ?? "—"
+                            let ramUsed = Fmt.bytes(snap.memory.used)
+                            let ramTotal = Fmt.bytes(snap.memory.total)
+                            let fanStr = snap.fans.first.map { "\(Int($0.current.rounded())) rpm" } ?? "—"
+                            let activeApps = monitor.runningApps.filter { $0.activationPolicy == .regular }.prefix(8).map { $0.localizedName ?? "App" }.joined(separator: ", ")
+                            let telemetry = "CPU: \(cpuStr), Температура: \(cpuTempStr), GPU: \(gpuStr), RAM: \(ramUsed)/\(ramTotal), Fan: \(fanStr), Приложения: \(activeApps)"
+                            let prompt = "Ты системный инженер macOS. Оцени нагрузку Mac по телеметрии и дай 1-2 совета."
+                            do {
+                                monitorAIResult = try await ai.ask(systemPrompt: prompt, userContent: telemetry)
+                            } catch {
+                                monitorAIResult = "Ошибка AI: \(error.localizedDescription)"
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            if isRunningMonitorAI {
+                                ProgressView().controlSize(.mini)
+                                Text(L("Анализ нагрузки…"))
+                            } else {
+                                Image(systemName: "waveform.path.ecg")
+                                Text(L("AI-диагностика нагрузки"))
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(isRunningMonitorAI || ai.installedModels.isEmpty)
+
+                    if monitorAIResult != nil {
+                        Button { monitorAIResult = nil } label: {
+                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                if let mResult = monitorAIResult {
+                    ScrollView {
+                        Text(LocalizedStringKey(mResult))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.primary.opacity(0.9))
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(minHeight: 75, maxHeight: 130)
+                    .padding(8)
+                    .background(Color.blue.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                }
+            }
         }
     }
 
@@ -356,6 +422,70 @@ struct CompactMenuPopoverView: View {
                             .controlSize(.small)
 
                             Spacer(minLength: 0)
+                        }
+
+                        // Панель локального AI-аудита безопасности
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 6) {
+                                Button {
+                                    Task {
+                                        isRunningAIAudit = true
+                                        defer { isRunningAIAudit = false }
+                                        let report = securityScanner.buildAIReportSummary()
+                                        let prompt = "Ты эксперт по безопасности macOS. Кратко и по делу оцени отчёт сканера безопасности (Gatekeeper, угрозы, карантин). Укажи, есть ли реальные риски и что безопасно оставить или удалить. Отвечай, без лишней воды."
+                                        do {
+                                            let reply = try await ai.ask(systemPrompt: prompt, userContent: report)
+                                            aiAuditResult = reply.isEmpty ? "Модель вернула пустой ответ." : reply
+                                        } catch {
+                                            aiAuditResult = "Ошибка AI: \(error.localizedDescription)"
+                                        }
+                                    }
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        if isRunningAIAudit || ai.status == .starting || ai.status == .thinking {
+                                            ProgressView().controlSize(.mini)
+                                            Text(ai.status == .starting ? L("Запуск AI…") : L("AI-анализ…"))
+                                        } else {
+                                            Image(systemName: "sparkles")
+                                            Text(L("AI-аудит отчёта"))
+                                        }
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                                .disabled(isRunningAIAudit || securityScanner.isScanning || ai.installedModels.isEmpty)
+
+                                if aiAuditResult != nil {
+                                    Button {
+                                        aiAuditResult = nil
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+
+                            if ai.installedModels.isEmpty {
+                                Text(L("Скачайте модель в Настройках → Локальный AI (Colibri)"))
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            if let result = aiAuditResult {
+                                Text(LocalizedStringKey(result))
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.primary.opacity(0.9))
+                                    .textSelection(.enabled)
+                                    .padding(8)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(Color.accentColor.opacity(0.25), lineWidth: 1)
+                                    )
+                            }
                         }
                         .padding(.horizontal, 9)
                         .padding(.vertical, 2)

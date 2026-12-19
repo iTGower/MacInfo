@@ -231,6 +231,8 @@ private struct OscilloscopeTrackCanvas: View {
 }
 
 struct VideoEditorView: View {
+    @State private var ai = LocalAIService.shared
+    @State private var aiTranslatingSRT = false
     let sourceURL: URL
     let onDone: () -> Void
     @State private var currentURL: URL
@@ -383,6 +385,48 @@ struct VideoEditorView: View {
                             isExporting = false
                         }
                     } label: { Label { Text(L("Субтитры SRT")) } icon: { Image(systemName: "captions.bubble") } }.disabled(isExporting)
+                    Button {
+                        isExporting = true; aiTranslatingSRT = true; statusText = nil; isErrorStatus = false
+                        Task { @MainActor in
+                            defer { isExporting = false; aiTranslatingSRT = false }
+                            let baseSRT = currentURL.deletingPathExtension().appendingPathExtension("srt")
+                            var sourceSRTURL: URL?
+                            if FileManager.default.fileExists(atPath: baseSRT.path) {
+                                sourceSRTURL = baseSRT
+                            } else {
+                                let res = await VideoProcessingTools.generateSRT(sourceURL: currentURL, localeID: srtLocale.isEmpty ? nil : srtLocale)
+                                if case .success(let created) = res { sourceSRTURL = created }
+                            }
+
+                            guard let srtFile = sourceSRTURL,
+                                  let srtContent = try? String(contentsOf: srtFile, encoding: .utf8),
+                                  !srtContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                                isErrorStatus = true
+                                statusText = L("Не удалось получить субтитры для перевода")
+                                return
+                            }
+
+                            let prompt = "Ты профессиональный переводчик субтитров. Переведи текст субтитров SRT (если текст на иностранном — на русский, если на русском — на английский). Строго сохраняй номера блоков и таймкоды (00:00:00,000 --> 00:00:00,000), не добавляй пояснений."
+                            do {
+                                let translated = try await ai.ask(systemPrompt: prompt, userContent: srtContent)
+                                let outURL = currentURL.deletingPathExtension().appendingPathExtension("AI.srt")
+                                try translated.write(to: outURL, atomically: true, encoding: .utf8)
+                                isErrorStatus = false
+                                statusText = outURL.lastPathComponent
+                                NSWorkspace.shared.activateFileViewerSelecting(Array(arrayLiteral: outURL))
+                            } catch {
+                                isErrorStatus = true
+                                statusText = error.localizedDescription
+                            }
+                        }
+                    } label: {
+                        Label {
+                            Text(aiTranslatingSRT ? L("AI-перевод…") : L("AI-перевод SRT"))
+                        } icon: {
+                            Image(systemName: "sparkles")
+                        }
+                    }
+                    .disabled(isExporting || ai.installedModels.isEmpty)
                     Spacer()
                     if isExporting { ProgressView().controlSize(.small) }
                     Button {

@@ -216,6 +216,7 @@
 				A311FB5130BAD844009F0B03 /* Embed Foundation Extensions */,
 				A36A181D30BB61A200995E8E /* CopyFiles */,
 				A36A182130BB62DE00995E8E /* CopyFiles */,
+				A3C3DEC630D69E660053AC8A /* ShellScript */,
 			);
 			buildRules = (
 			);
@@ -321,6 +322,117 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		A3C3DEC630D69E660053AC8A /* ShellScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Colibri/colibri-engine",
+			);
+			shellPath = /bin/sh;
+			shellScript = (
+				"set -e",
+				"",
+				"COLIBRI_SRC=\"/Users/itgemini/Desktop/MacInfo/Vendor/Colibri\"",
+				"LIBOMP_SRC=\"/opt/homebrew/opt/libomp/lib/libomp.dylib\"",
+				"PY_ARM_SRC=\"/Users/itgemini/Desktop/MacInfo/Vendor/Python/arm64/python\"",
+				"PY_X86_SRC=\"/Users/itgemini/Desktop/MacInfo/Vendor/Python/x86_64/python\"",
+				"",
+				"APP_CONTENTS=\"${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}\"",
+				"DEST_COLIBRI_DIR=\"${APP_CONTENTS}/Resources/Colibri\"",
+				"DEST_FRAMEWORKS_DIR=\"${APP_CONTENTS}/Frameworks\"",
+				"",
+				"mkdir -p \"${DEST_COLIBRI_DIR}/c\"",
+				"mkdir -p \"${DEST_FRAMEWORKS_DIR}\"",
+				"",
+				"# 1. Копируем скрипты лаунчера Colibri (без скомпилированных бинарников)",
+				"rsync -a --delete \\",
+				"  --include=\"*/\" \\",
+				"  --include=\"*.py\" \\",
+				"  --include=\"*.c\" \\",
+				"  --include=\"*.h\" \\",
+				"  --include=\"coli\" \\",
+				"  --include=\"Makefile\" \\",
+				"  --exclude=\"*\" \\",
+				"  \"${COLIBRI_SRC}/c/\" \"${DEST_COLIBRI_DIR}/c/\"",
+				"",
+				"chmod +x \"${DEST_COLIBRI_DIR}/c/coli\"",
+				"",
+				"# 2. Упаковываем скомпилированные движки в зависимости от ${ARCHS}",
+				"if [[ \"${ARCHS}\" == *\"arm64\"* ]] && [[ \"${ARCHS}\" == *\"x86_64\"* ]]; then",
+				"    # Universal сборка: склеиваем arm64 и x86_64 движки через lipo",
+				"    for arm_bin in \"${COLIBRI_SRC}/c/\"*; do",
+				"        name=$(basename \"$arm_bin\")",
+				"        x86_bin=\"${COLIBRI_SRC}/c-x86_64/${name}\"",
+				"        if [ -f \"$arm_bin\" ] && file \"$arm_bin\" | grep -q \"Mach-O\" && [ -f \"$x86_bin\" ]; then",
+				"            lipo -create \"$arm_bin\" \"$x86_bin\" -output \"${DEST_COLIBRI_DIR}/c/${name}\"",
+				"            chmod +x \"${DEST_COLIBRI_DIR}/c/${name}\"",
+				"        fi",
+				"    done",
+				"elif [[ \"${ARCHS}\" == *\"arm64\"* ]]; then",
+				"    # Только arm64",
+				"    for arm_bin in \"${COLIBRI_SRC}/c/\"*; do",
+				"        if [ -f \"$arm_bin\" ] && file \"$arm_bin\" | grep -q \"Mach-O\"; then",
+				"            cp -f \"$arm_bin\" \"${DEST_COLIBRI_DIR}/c/\"",
+				"            chmod +x \"${DEST_COLIBRI_DIR}/c/$(basename \"$arm_bin\")\"",
+				"        fi",
+				"    done",
+				"elif [[ \"${ARCHS}\" == *\"x86_64\"* ]]; then",
+				"    # Только x86_64 (Intel / Hackintosh)",
+				"    for x86_bin in \"${COLIBRI_SRC}/c-x86_64/\"*; do",
+				"        if [ -f \"$x86_bin\" ] && file \"$x86_bin\" | grep -q \"Mach-O\"; then",
+				"            cp -f \"$x86_bin\" \"${DEST_COLIBRI_DIR}/c/\"",
+				"            chmod +x \"${DEST_COLIBRI_DIR}/c/$(basename \"$x86_bin\")\"",
+				"        fi",
+				"    done",
+				"fi",
+				"",
+				"# 3. Если в сборке есть arm64 — встраиваем libomp.dylib и перепривязываем пути",
+				"if [[ \"${ARCHS}\" == *\"arm64\"* ]] && [ -f \"${LIBOMP_SRC}\" ]; then",
+				"    cp -f \"${LIBOMP_SRC}\" \"${DEST_FRAMEWORKS_DIR}/libomp.dylib\"",
+				"    chmod 755 \"${DEST_FRAMEWORKS_DIR}/libomp.dylib\"",
+				"    codesign --remove-signature \"${DEST_FRAMEWORKS_DIR}/libomp.dylib\" >/dev/null 2>&1 || true",
+				"    install_name_tool -id \"@rpath/libomp.dylib\" \"${DEST_FRAMEWORKS_DIR}/libomp.dylib\" >/dev/null 2>&1 || true",
+				"",
+				"    find \"${DEST_COLIBRI_DIR}/c\" -type f -perm +111 | while read -r bin; do",
+				"        if file \"$bin\" | grep -q \"Mach-O\"; then",
+				"            codesign --remove-signature \"$bin\" >/dev/null 2>&1 || true",
+				"            install_name_tool -change \"${LIBOMP_SRC}\" \"@loader_path/../../../Frameworks/libomp.dylib\" \"$bin\" >/dev/null 2>&1 || true",
+				"            install_name_tool -change \"/opt/homebrew/lib/libomp.dylib\" \"@loader_path/../../../Frameworks/libomp.dylib\" \"$bin\" >/dev/null 2>&1 || true",
+				"        fi",
+				"    done",
+				"fi",
+				"",
+				"# 4. Копируем портативный Python строго под целевые архитектуры",
+				"rm -rf \"${DEST_COLIBRI_DIR}/python-arm64\" \"${DEST_COLIBRI_DIR}/python-x86_64\"",
+				"",
+				"if [[ \"${ARCHS}\" == *\"arm64\"* ]] && [ -d \"${PY_ARM_SRC}\" ]; then",
+				"    rsync -a --delete \"${PY_ARM_SRC}/\" \"${DEST_COLIBRI_DIR}/python-arm64/\"",
+				"fi",
+				"",
+				"if [[ \"${ARCHS}\" == *\"x86_64\"* ]] && [ -d \"${PY_X86_SRC}\" ]; then",
+				"    rsync -a --delete \"${PY_X86_SRC}/\" \"${DEST_COLIBRI_DIR}/python-x86_64/\"",
+				"fi",
+				"",
+				"# 5. Подписываем все бинарники и dylib",
+				"SIGN_ID=\"${EXPANDED_CODE_SIGN_IDENTITY}\"",
+				"if [ -z \"${SIGN_ID}\" ]; then SIGN_ID=\"-\"; fi",
+				"",
+				"if [ -f \"${DEST_FRAMEWORKS_DIR}/libomp.dylib\" ]; then",
+				"    codesign --force --sign \"${SIGN_ID}\" \"${DEST_FRAMEWORKS_DIR}/libomp.dylib\" >/dev/null 2>&1 || true",
+				"fi",
+				"",
+				"find \"${DEST_COLIBRI_DIR}\" -type f \\( -perm +111 -o -name \"*.dylib\" -o -name \"*.so\" \\) | while read -r bin; do",
+				"    if file \"$bin\" | grep -q \"Mach-O\"; then",
+				"        codesign --force --sign \"${SIGN_ID}\" \"$bin\" >/dev/null 2>&1 || true",
+				"    fi",
+				"done",
+				"",
+				"",
+			);
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		A311FB3B30BAD843009F0B03 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -363,7 +475,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 022;
+				CURRENT_PROJECT_VERSION = 023;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -393,7 +505,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 3.4.0;
+				MARKETING_VERSION = 4.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.opusiT.MacInfo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -457,7 +569,7 @@
 				DRIVERKIT_DEPLOYMENT_TARGET = 26.4;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -488,7 +600,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 022;
+				CURRENT_PROJECT_VERSION = 023;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -514,7 +626,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.6;
-				MARKETING_VERSION = 3.4.0;
+				MARKETING_VERSION = 4.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.opusiT.MacInfo.MacInfoWidgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

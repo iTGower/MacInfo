@@ -228,8 +228,8 @@ struct EmptyState: View {
     var body: some View {
         VStack(spacing: 14) {
             Image(systemName: icon)
-                .font(.system(size: 36, weight: .light))
-                .foregroundStyle(.tertiary)
+                .font(.system(size: 38, weight: .regular))
+                .foregroundStyle(.primary.opacity(0.68))
             Text(L10n.translate(title))
                 .font(.system(size: 16, weight: .semibold))
             Text(L10n.translate(text))

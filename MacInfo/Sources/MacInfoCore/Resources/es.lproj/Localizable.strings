@@ -994,3 +994,73 @@
 
 "Рисовать на экране" = "Dibujar en pantalla";
 "Записать GIF (область)" = "Grabar GIF (Área)";
+
+
+// MARK: - Local AI (Colibri)
+"Локальный AI (Colibri)" = "IA Local (Colibri)";
+"Папка моделей" = "Carpeta de modelos";
+"Выгрузить из памяти" = "Liberar de RAM";
+"Запустить движок" = "Iniciar motor";
+"Вычисления выполняются локально на Apple Silicon. Движок выгружается из RAM через 5 минут простоя." = "Todos los cálculos se ejecutan localmente en Apple Silicon. El motor se descarga de la RAM tras 5 minutos de inactividad.";
+"Мало RAM" = "Poca RAM";
+"Скачать" = "Descargar";
+"Выгружен" = "Inactivo";
+"Запуск" = "Iniciando";
+"Активен" = "Activo";
+"Думает" = "Pensando";
+"Ошибка" = "Error";
+
+
+// MARK: - AI Features UI
+"AI-аудит отчёта" = "Auditoría IA del informe";
+"Запуск AI…" = "Iniciando IA…";
+"AI-анализ…" = "Analizando con IA…";
+"Скачайте модель в Настройках → Локальный AI (Colibri)" = "Descarga un modelo en Ajustes → IA Local (Colibri)";
+"AI-диагностика нагрузки" = "Diagnóstico de carga IA";
+"Анализ нагрузки…" = "Analizando carga…";
+"AI-помощник подписи и нотаризации" = "Asistente IA de firma y notarización";
+"Вставьте текст ошибки codesign / notarytool (или оставьте пустым для аудита)" = "Pega el error de codesign / notarytool (o déjalo vacío para auditar)";
+"Проверить конфигурацию подписи (AI)" = "Auditar configuración de firma (IA)";
+"Расшифровать ошибку (AI)" = "Explicar error (IA)";
+"Анализ…" = "Analizando…";
+"AI-советы" = "Consejos IA";
+"Рекомендации локального AI" = "Recomendaciones de IA local";
+"Скрыть" = "Ocultar";
+"На скриншоте не найден текст для анализа." = "No se encontró texto en la captura de pantalla.";
+"AI-анализ текста…" = "Analizando texto con IA…";
+"AI: Перевод и разбор" = "IA: Traducir y explicar";
+"AI-перевод SRT" = "Traducción SRT con IA";
+"AI-перевод…" = "Traduciendo con IA…";
+"Не удалось получить субтитры для перевода" = "No se pudieron obtener subtítulos para traducir";
+
+// MARK: - AI Model Catalog
+"Ternary-Bonsai 4B (Быстрая)" = "Ternary-Bonsai 4B (Rápida)";
+"Занимает ~1.5 ГБ RAM. Мгновенный старт на любых Mac (8+ ГБ)" = "Usa ~1.5 GB RAM. Inicio instantáneo en cualquier Mac (8+ GB)";
+"Ternary-Bonsai 9B (Оптимальная)" = "Ternary-Bonsai 9B (Equilibrada)";
+"Занимает ~3 ГБ RAM. Лучший баланс скорости и качества (8+ ГБ)" = "Usa ~3 GB RAM. Mejor equilibrio de velocidad y calidad (8+ GB)";
+"Занимает ~8.5 ГБ RAM. Высокая точность анализа (16+ ГБ)" = "Usa ~8.5 GB RAM. Alta precisión de análisis (16+ GB)";
+"Занимает ~9.5 ГБ RAM. Глубокий аудит (нужно 16–24+ ГБ RAM)" = "Usa ~9.5 GB RAM. Auditoría profunda (requiere 16–24+ GB RAM)";
+"Активных 3B параметров. Очень быстрая на 24–32+ ГБ RAM" = "3B parámetros activos. Muy rápida en 24–32+ GB RAM";
+"Специалист по коду, скриптам и логам (нужно 24–32+ ГБ RAM)" = "Especialista en código, scripts y registros (24–32+ GB RAM)";
+"Максимальное качество плотной 27B модели (для Mac Pro/Max 32+ ГБ)" = "Máxima calidad del modelo denso 27B (Mac Pro/Max 32+ GB)";
+"Флагманская MoE-модель для MacBook Pro / Mac Studio (32+ ГБ)" = "Modelo MoE insignia para MacBook Pro / Mac Studio (32+ GB)";
+"Новейшая MoE-модель без потери качества (для 32–64+ ГБ RAM)" = "Último modelo MoE sin pérdida (32–64+ GB RAM)";
+"Тяжёлая флагманская модель для Mac Studio (64+ ГБ RAM)" = "Modelo insignia pesado para Mac Studio (64+ GB RAM)";
+"Сверхмощная модель уровня сервера (для Mac Studio 96–128+ ГБ)" = "Modelo ultrapotente de servidor (Mac Studio 96–128+ GB)";
+
+"Скрипт c/coli отсутствует в бандле" = "Falta el script c/coli en el paquete de la aplicación";
+
+"Основные" = "General";
+"Сочетания клавиш" = "Atajos";
+
+// MARK: - Settings Sidebar
+"Поиск" = "Buscar";
+"Интеллект" = "Inteligencia";
+"Конфиденциальность" = "Privacidad y seguridad";
+"Запуск, язык интерфейса, оформление и обновления." = "Inicio, idioma de la aplicación, apariencia y actualizaciones.";
+"Интервал опроса датчиков, строка меню и автозапуск." = "Intervalo de sensores, barra de menús e inicio automático.";
+"Локальные языковые модели Colibri и управление памятью." = "Modelos locales Colibri y gestión de memoria.";
+"Глобальные горячие клавиши для быстрого доступа." = "Atajos de teclado globales para acceso rápido.";
+"Gatekeeper, сертификаты подписи и AI-аудит сборки." = "Gatekeeper, certificados de firma y auditoría IA.";
+
+"Вычисления выполняются локально на вашем Mac. Движок выгружается из RAM через 5 минут простоя." = "Los cálculos se ejecutan localmente en tu Mac. El motor se descarga de la RAM tras 5 minutos de inactividad.";

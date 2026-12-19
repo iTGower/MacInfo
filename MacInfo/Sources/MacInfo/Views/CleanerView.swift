@@ -12,6 +12,9 @@ struct CleanerView: View {
     @State private var deleting = false
     @State private var confirmTrash = false
     @State private var message: String?
+    @State private var ai = LocalAIService.shared
+    @State private var aiCleanerAdvice: String?
+    @State private var isAnalyzingCleaner = false
     private let service = UtilityService()
     private var chosen: [FileCandidate] { UtilityPolicy.independentFiles(files.filter { selected.contains($0.id) }) }
     private var categories: [String] { Array(Set(files.map(\.category))).sorted { total($0) > total($1) } }
@@ -32,7 +35,55 @@ struct CleanerView: View {
                     }
                     Spacer()
                     Button(scanned ? L("Сканировать снова") : L("Сканировать"), action: startScan).buttonStyle(.borderedProminent).disabled(scanning || deleting)
+                    if scanned && !files.isEmpty {
+                        Button {
+                            Task {
+                                isAnalyzingCleaner = true
+                                defer { isAnalyzingCleaner = false }
+                                let summary = "Категории для очистки: " + categories.map { cat in
+                                    let count = files.filter { $0.category == cat }.count
+                                    return "\(String(describing: cat)) — \(categorySize(cat)) (\(count) шт.)"
+                                }.joined(separator: "; ")
+                                let prompt = "Ты эксперт по очистке macOS. Без вступления, кратко (по 1 строке на категорию) оцени риск удаления найденных категорий: что безопасно, а где могут быть важные данные."
+                                do {
+                                    aiCleanerAdvice = try await ai.ask(systemPrompt: prompt, userContent: summary)
+                                } catch {
+                                    aiCleanerAdvice = "Ошибка AI: \(error.localizedDescription)"
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 5) {
+                                if isAnalyzingCleaner {
+                                    ProgressView().controlSize(.small)
+                                    Text(L("AI-анализ…"))
+                                } else {
+                                    Image(systemName: "sparkles")
+                                    Text(L("AI-советы"))
+                                }
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(isAnalyzingCleaner || ai.installedModels.isEmpty)
+                    }
                 }.padding(.vertical, 14)
+            }
+            if let advice = aiCleanerAdvice {
+                MetricCard(title: L("Рекомендации локального AI"), icon: "sparkles", tint: .blue) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(LocalizedStringKey(advice))
+                            .font(.system(size: 12))
+                            .foregroundStyle(.primary.opacity(0.9))
+                            .textSelection(.enabled)
+                        HStack {
+                            Spacer()
+                            Button(L("Скрыть")) { aiCleanerAdvice = nil }
+                                .buttonStyle(.plain)
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
             }
             if !chosen.isEmpty && !scanning { SelectionBar(files: chosen, blocked: deleting, cancel: { selected = [] }, confirm: { confirmTrash = true }) }
             if scanning { ScanProgressCard(progress: progress) { scanTask?.cancel() } }

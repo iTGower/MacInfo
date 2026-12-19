@@ -9,6 +9,7 @@ struct MacInfoApp: App {
     @AppStorage("appearance") private var appearance = "dark"
     @AppStorage("language") private var language = L10n.defaultLanguage
     @AppStorage("showMenuBar") private var showMenuBar = true
+    @State private var menuBarRefreshTick = 0
     @AppStorage("menuMetrics") private var menuMetrics = MenuBarConfiguration.defaultEncoded
     @AppStorage("startMinimized") private var startMinimized = false
     @State private var didHandleInitialLaunch = false
@@ -130,7 +131,14 @@ struct MacInfoApp: App {
         } label: {
             MetricMenuLabel(encodedMetrics: menuMetrics)
                 .environmentObject(monitor)
-                .id("\(language)-\(menuMetrics)")
+                .id("\(language)-\(menuMetrics)-\(menuBarRefreshTick)")
+                .onReceive(NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)) { _ in
+                    AppDelegate.refreshStatusBarWindows()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: NSMenu.didEndTrackingNotification)) { _ in
+                    menuBarRefreshTick &+= 1
+                    AppDelegate.refreshStatusBarWindows()
+                }
                 .task { monitor.start() }
         }
         .menuBarExtraStyle(.window)
@@ -240,6 +248,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return !typeName.contains("MenuBarExtra") && !typeName.contains("StatusBar")
     }
 
+    static func refreshStatusBarWindows() {
+        let redraw = {
+            for window in NSApp.windows where window.level == .statusBar {
+                window.contentView?.needsDisplay = true
+                window.contentView?.subviews.forEach { $0.needsDisplay = true }
+                window.displayIfNeeded()
+            }
+        }
+        redraw()
+        DispatchQueue.main.async { redraw() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { redraw() }
+    }
+
     static func closeMenuBarExtra() {
         for window in NSApp.windows where window.isVisible {
             let typeName = String(describing: type(of: window))
@@ -259,6 +280,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        LocalAIService.shared.stopEngine()
+    }
 
     static func confirmAndRestart() {
         DispatchQueue.main.async {

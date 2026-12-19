@@ -1,0 +1,16 @@
+
+*disabled*
+
+_gdbm
+_testclinic
+nis
+ossaudiodev
+spwd
+xx
+xxlimited
+xxlimited_35
+
+*static*
+
+_hashlib _hashopenssl.c
+_ssl _ssl.c

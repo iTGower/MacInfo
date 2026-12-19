@@ -544,4 +544,20 @@ final class SecurityScanner: ObservableObject {
             return nil
         } catch { return nil }
     }
+
+    // MARK: - Текстовый отчёт для локального AI
+    func buildAIReportSummary() -> String {
+        var lines: [String] = []
+        lines.append("Gatekeeper: \(isGatekeeperEnabled ? "Включён" : "Отключён")")
+        lines.append("Найдено угроз/подозрительных объектов: \(findings.count)")
+        for item in findings.prefix(25) {
+            lines.append("- [FINDING] \(String(describing: item))")
+        }
+        lines.append("Элементов в карантине: \(quarantinedItems.count)")
+        for q in quarantinedItems.prefix(25) {
+            lines.append("- [QUARANTINE] \(String(describing: q))")
+        }
+        return lines.joined(separator: "\n")
+    }
+
 }

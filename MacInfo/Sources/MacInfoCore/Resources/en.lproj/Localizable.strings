@@ -989,3 +989,73 @@
 
 "Рисовать на экране" = "Draw on Screen";
 "Записать GIF (область)" = "Record GIF (Area)";
+
+
+// MARK: - Local AI (Colibri)
+"Локальный AI (Colibri)" = "Local AI (Colibri)";
+"Папка моделей" = "Models Folder";
+"Выгрузить из памяти" = "Unload from Memory";
+"Запустить движок" = "Start Engine";
+"Вычисления выполняются локально на Apple Silicon. Движок выгружается из RAM через 5 минут простоя." = "All computations run locally on Apple Silicon. The engine automatically unloads from RAM after 5 minutes of inactivity.";
+"Мало RAM" = "Low RAM";
+"Скачать" = "Download";
+"Выгружен" = "Unloaded";
+"Запуск" = "Starting";
+"Активен" = "Active";
+"Думает" = "Thinking";
+"Ошибка" = "Error";
+
+
+// MARK: - AI Features UI
+"AI-аудит отчёта" = "AI Report Audit";
+"Запуск AI…" = "Starting AI…";
+"AI-анализ…" = "AI Analyzing…";
+"Скачайте модель в Настройках → Локальный AI (Colibri)" = "Download a model in Settings → Local AI (Colibri)";
+"AI-диагностика нагрузки" = "AI Load Diagnostics";
+"Анализ нагрузки…" = "Analyzing Load…";
+"AI-помощник подписи и нотаризации" = "AI Signing & Notarization Assistant";
+"Вставьте текст ошибки codesign / notarytool (или оставьте пустым для аудита)" = "Paste codesign / notarytool error log (or leave empty to audit settings)";
+"Проверить конфигурацию подписи (AI)" = "Audit Signing Config (AI)";
+"Расшифровать ошибку (AI)" = "Explain Error (AI)";
+"Анализ…" = "Analyzing…";
+"AI-советы" = "AI Tips";
+"Рекомендации локального AI" = "Local AI Recommendations";
+"Скрыть" = "Hide";
+"На скриншоте не найден текст для анализа." = "No text found on the screenshot to analyze.";
+"AI-анализ текста…" = "AI Analyzing Text…";
+"AI: Перевод и разбор" = "AI: Translate & Explain";
+"AI-перевод SRT" = "AI Translate SRT";
+"AI-перевод…" = "AI Translating…";
+"Не удалось получить субтитры для перевода" = "Failed to get subtitles for translation";
+
+// MARK: - AI Model Catalog
+"Ternary-Bonsai 4B (Быстрая)" = "Ternary-Bonsai 4B (Fast)";
+"Занимает ~1.5 ГБ RAM. Мгновенный старт на любых Mac (8+ ГБ)" = "Uses ~1.5 GB RAM. Instant startup on any Mac (8+ GB)";
+"Ternary-Bonsai 9B (Оптимальная)" = "Ternary-Bonsai 9B (Balanced)";
+"Занимает ~3 ГБ RAM. Лучший баланс скорости и качества (8+ ГБ)" = "Uses ~3 GB RAM. Best balance of speed and quality (8+ GB)";
+"Занимает ~8.5 ГБ RAM. Высокая точность анализа (16+ ГБ)" = "Uses ~8.5 GB RAM. High analysis accuracy (16+ GB)";
+"Занимает ~9.5 ГБ RAM. Глубокий аудит (нужно 16–24+ ГБ RAM)" = "Uses ~9.5 GB RAM. Deep audit (requires 16–24+ GB RAM)";
+"Активных 3B параметров. Очень быстрая на 24–32+ ГБ RAM" = "3B active parameters. Very fast on 24–32+ GB RAM";
+"Специалист по коду, скриптам и логам (нужно 24–32+ ГБ RAM)" = "Specialist in code, scripts, and logs (24–32+ GB RAM)";
+"Максимальное качество плотной 27B модели (для Mac Pro/Max 32+ ГБ)" = "Maximum quality dense 27B model (for Mac Pro/Max 32+ GB)";
+"Флагманская MoE-модель для MacBook Pro / Mac Studio (32+ ГБ)" = "Flagship MoE model for MacBook Pro / Mac Studio (32+ GB)";
+"Новейшая MoE-модель без потери качества (для 32–64+ ГБ RAM)" = "Latest lossless MoE model (for 32–64+ GB RAM)";
+"Тяжёлая флагманская модель для Mac Studio (64+ ГБ RAM)" = "Heavy flagship model for Mac Studio (64+ GB RAM)";
+"Сверхмощная модель уровня сервера (для Mac Studio 96–128+ ГБ)" = "Server-grade powerhouse model (for Mac Studio 96–128+ GB)";
+
+"Скрипт c/coli отсутствует в бандле" = "Script c/coli is missing in the app bundle";
+
+"Основные" = "General";
+"Сочетания клавиш" = "Shortcuts";
+
+// MARK: - Settings Sidebar
+"Поиск" = "Search";
+"Интеллект" = "Intelligence";
+"Конфиденциальность" = "Privacy & Security";
+"Запуск, язык интерфейса, оформление и обновления." = "Startup, app language, appearance, and updates.";
+"Интервал опроса датчиков, строка меню и автозапуск." = "Sensor polling interval, menu bar, and launch at login.";
+"Локальные языковые модели Colibri и управление памятью." = "Local Colibri language models and memory management.";
+"Глобальные горячие клавиши для быстрого доступа." = "Global keyboard shortcuts for quick access.";
+"Gatekeeper, сертификаты подписи и AI-аудит сборки." = "Gatekeeper, signing certificates, and AI build audit.";
+
+"Вычисления выполняются локально на вашем Mac. Движок выгружается из RAM через 5 минут простоя." = "Computations run locally on your Mac. The engine unloads from RAM after 5 minutes of inactivity.";

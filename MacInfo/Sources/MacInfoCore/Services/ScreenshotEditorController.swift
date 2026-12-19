@@ -421,6 +421,9 @@ struct ScreenshotEditorView: View {
     @State private var adjustments = ImageAdjustments()
     @State private var isDetectingSensitive = false
     @State private var ocrCopied = false
+    @State private var ai = LocalAIService.shared
+    @State private var aiOCRResult: String?
+    @State private var isAnalyzingOCR = false
     private let palette: Array<Color> = Array(arrayLiteral: .red, .orange, .yellow, .green, .blue, .purple, .white, .black)
     private let solidBackdrops: Array<NSColor> = Array(arrayLiteral: .white, .black, .systemBlue, .systemIndigo, .systemPink, .systemOrange, .systemTeal, .darkGray)
     init(sourceURL: URL, sourceImage: NSImage, onPin: @escaping (NSImage) -> Void, onDone: @escaping () -> Void) {
@@ -708,6 +711,71 @@ struct ScreenshotEditorView: View {
                             HStack { Image(systemName: "text.viewfinder"); Text(L("Распознать текст (OCR)")) }.frame(maxWidth: .infinity)
                         }.buttonStyle(.bordered)
                         if ocrCopied { Text(L("Текст скопирован в буфер")).font(.caption2).foregroundStyle(.green) }
+                        Button {
+                            isAnalyzingOCR = true
+                            Task { @MainActor in
+                                defer { isAnalyzingOCR = false }
+                                let txt = await ScreenshotVisionTools.recognizeText(in: workingImage)
+                                guard !txt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                                    aiOCRResult = L("На скриншоте не найден текст для анализа.")
+                                    return
+                                }
+                                let prompt = "Ты встроенный AI-ассистент в редакторе скриншотов macOS. Тебе передан текст, распознанный со скриншота (OCR). Если текст на иностранном языке — переведи его на русский. Если это ошибка, код или интерфейс — кратко объясни суть и решение."
+                                do {
+                                    aiOCRResult = try await ai.ask(systemPrompt: prompt, userContent: txt)
+                                } catch {
+                                    aiOCRResult = "Ошибка AI: \(error.localizedDescription)"
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 5) {
+                                if isAnalyzingOCR {
+                                    ProgressView().controlSize(.small)
+                                    Text(L("AI-анализ текста…"))
+                                } else {
+                                    Image(systemName: "sparkles")
+                                    Text(L("AI: Перевод и разбор"))
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(isAnalyzingOCR || ai.installedModels.isEmpty)
+
+                        if let ocrAnalysis = aiOCRResult {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ScrollView {
+                                    Text(LocalizedStringKey(ocrAnalysis))
+                                        .font(.caption)
+                                        .foregroundStyle(.primary.opacity(0.9))
+                                        .textSelection(.enabled)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .frame(maxHeight: 150)
+
+                                HStack {
+                                    Button {
+                                        NSPasteboard.general.clearContents()
+                                        NSPasteboard.general.setString(ocrAnalysis, forType: .string)
+                                    } label: {
+                                        Label(L("Скопировать"), systemImage: "doc.on.doc")
+                                            .font(.caption2)
+                                    }
+                                    .buttonStyle(.plain)
+
+                                    Spacer()
+
+                                    Button(L("Закрыть")) {
+                                        aiOCRResult = nil
+                                    }
+                                    .buttonStyle(.plain)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                }
+                            }
+                            .padding(8)
+                            .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                        }
                         Divider()
                         HStack { Text(L("Слои")); Text("(\(annotations.count))") }.font(.subheadline.weight(.semibold))
                         ForEach(annotations.reversed()) { ann in
