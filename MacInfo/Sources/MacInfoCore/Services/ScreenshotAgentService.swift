@@ -64,26 +64,32 @@ final class ScreenshotAgentService {
         var plan: [ScreenshotAgentTool] = []
         func add(_ t: ScreenshotAgentTool) { if !plan.contains(t) { plan.append(t) } }
 
-        if joined.contains("обреж") || joined.contains("кроп") || joined.contains("crop") || joined.contains("окн") { add(.autoCrop) }
-        if (joined.contains("убер") || joined.contains("удал") || joined.contains("выреж") || joined.contains("remove")) && (joined.contains("фон") || joined.contains("background")) { add(.removeBg) }
+        // RU / EN / DE / ES / ZH-Hans
+        if ["обреж", "кроп", "crop", "окн", "zuschneid", "zuschnitt", "fenster", "recort", "ventana", "裁剪", "窗口"].contains(where: { joined.contains($0) }) {
+            add(.autoCrop)
+        }
+        if ["фон", "background", "hintergrund", "fondo", "背景"].contains(where: { joined.contains($0) }) &&
+           ["убер", "удал", "выреж", "remove", "entfern", "lösch", "quitar", "elimin", "移除", "删除", "去"].contains(where: { joined.contains($0) }) {
+            add(.removeBg)
+        }
 
-        let hide = joined.contains("скр") || joined.contains("блюр") || joined.contains("разм") || joined.contains("замаз") || joined.contains("hide") || joined.contains("blur") || joined.contains("redact")
+        let hide = ["скр", "блюр", "разм", "замаз", "hide", "blur", "redact", "verberg", "schwärz", "weichzeichn", "ocult", "difumin", "desenfo", "隐藏", "模糊", "遮挡"].contains(where: { joined.contains($0) })
         if hide {
-            if joined.contains("всё") || joined.contains("все") || joined.contains("личн") || joined.contains("all") {
+            if ["всё", "все", "личн", "all", "sensitive", "alles", "sensib", "todo", "privad", "全部", "所有", "隐私", "敏感"].contains(where: { joined.contains($0) }) {
                 add(.redactAll)
             } else {
-                if joined.contains("лиц") || joined.contains("аватар") || joined.contains("face") { add(.redactFaces) }
-                if joined.contains("им") || joined.contains("фамил") || joined.contains("контакт") || joined.contains("name") { add(.redactNames) }
-                if joined.contains("парол") || joined.contains("ключ") || joined.contains("токен") || joined.contains("password") || joined.contains("secret") { add(.redactPasswords) }
-                if joined.contains("почт") || joined.contains("email") || joined.contains("телефон") || joined.contains("номер") || joined.contains("ip") { add(.redactContacts) }
+                if ["лиц", "аватар", "face", "gesicht", "rostro", "cara", "人脸", "头像", "脸"].contains(where: { joined.contains($0) }) { add(.redactFaces) }
+                if ["им", "фамил", "контакт", "name", "kontakt", "nombre", "contacto", "姓名", "名字", "联系人"].contains(where: { joined.contains($0) }) { add(.redactNames) }
+                if ["парол", "ключ", "токен", "password", "secret", "token", "passwort", "schlüssel", "contraseña", "clave", "密码", "密钥"].contains(where: { joined.contains($0) }) { add(.redactPasswords) }
+                if ["почт", "email", "телефон", "номер", "ip", "telefon", "nummer", "correo", "teléfono", "número", "邮箱", "电话", "号码"].contains(where: { joined.contains($0) }) { add(.redactContacts) }
                 if !plan.contains(.redactFaces) && !plan.contains(.redactPasswords) && !plan.contains(.redactContacts) && !plan.contains(.redactNames) { add(.redactAll) }
             }
         }
 
-        if joined.contains("повтор") || joined.contains("деталь") || joined.contains("ещё раз") || joined.contains("deep") || joined.contains("again") { add(.deepScan) }
-        if joined.contains("красив") || joined.contains("градиент") || joined.contains("оформ") || joined.contains("beautify") { add(.beautify) }
-        if joined.contains("скопир") || joined.contains("ocr") { add(.ocrCopy) }
-        if joined.contains("перевод") || joined.contains("перевед") || joined.contains("объясн") || joined.contains("разбер") || joined.contains("ошибк") || joined.contains("translate") || joined.contains("explain") { add(.aiExplain) }
+        if ["повтор", "деталь", "ещё раз", "deep", "again", "erneut", "detailliert", "volver", "detallad", "再次", "深度", "重新"].contains(where: { joined.contains($0) }) { add(.deepScan) }
+        if ["красив", "градиент", "оформ", "beautify", "verschöner", "verlauf", "embellec", "degradad", "美化", "渐变"].contains(where: { joined.contains($0) }) { add(.beautify) }
+        if ["скопир", "ocr", "copy", "kopier", "copiar", "复制", "识别"].contains(where: { joined.contains($0) }) { add(.ocrCopy) }
+        if ["перевод", "перевед", "объясн", "разбер", "ошибк", "translate", "explain", "übersetz", "erklär", "fehler", "traduc", "explic", "error", "翻译", "解释", "错误"].contains(where: { joined.contains($0) }) { add(.aiExplain) }
 
         return plan
     }

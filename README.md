@@ -127,6 +127,11 @@ Completely uninstall applications together with their leftover caches and prefer
 * **OS:** macOS 15.6 (Sequoia) or later
 * **Architecture:** Apple Silicon (M1 / M2 / M3 / M4 and newer) or Intel processors (including OpenCore Hackintosh)
 
+### Screenshot Editor AI Agent (v4.2.0)
+- **Natural-Language Task Planner:** Execute multi-step workflows in plain language across all 5 supported UI languages (`EN`, `RU`, `DE`, `ES`, `ZH-Hans`), e.g. *"hide faces and names, auto-crop window, and translate text"*.
+- **Smart Privacy Redaction:** Automatic multi-scale face detection with soft circular radial blur, AI-powered contact name & password/token redaction, and deep 4×4 re-scan mode.
+- **One-Click Vision Tools & Manual Stamp:** Instant background removal, smart window auto-crop, and a one-click/drag manual blur tool with rectangle or circle shape toggles.
+
 ## Installation
 
 1. Go to the **[Releases](../../releases)** page and download the appropriate `.dmg` installer:

@@ -512,7 +512,7 @@ struct ScreenshotEditorView: View {
                 case .aiExplain:
                     let txt = await ScreenshotVisionTools.recognizeText(in: workingImage)
                     if !txt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        let prompt = "Ты встроенный AI-ассистент в редакторе скриншотов macOS. Тебе передан текст, распознанный со скриншота (OCR). Если текст на иностранном языке — переведи его на русский. Если это ошибка, код или интерфейс — кратко объясни суть и решение."
+                        let prompt = "You are an AI assistant inside a macOS screenshot editor. Given OCR text from a screenshot, translate it if it is in another language, or briefly explain the error, code, or UI and how to solve it. Answer strictly in the user's selected app language."
                         if let reply = try? await ai.ask(systemPrompt: prompt, userContent: txt) {
                             aiOCRResult = reply
                         }
