@@ -32,6 +32,16 @@ struct LocalAISettingsSection: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background(Color.primary.opacity(0.06), in: Capsule())
+
+                Button {
+                    LocalAIChatWindowController.shared.show(attachMetrics: false)
+                } label: {
+                    Label(L("Чат с AI"), systemImage: "bubble.left.and.text.bubble.right.fill")
+                        .font(.caption.weight(.medium))
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .disabled(ai.installedModels.isEmpty)
             }
             
             // Карточка настроек в стиле вашего интерфейса

@@ -81,6 +81,7 @@ struct CompactMenuPopoverView: View {
         .padding(12)
         .frame(width: 388)
         .onAppear {
+            LocalAIChatWindowController.shared.metricsProvider = { currentMacTelemetrySummary() }
             monitor.reloadApplications()
             if let current = monitor.snapshot.fans.first?.current, current >= 1000 {
                 targetRPM = current
@@ -327,6 +328,22 @@ struct CompactMenuPopoverView: View {
                     .controlSize(.small)
                     .disabled(isRunningMonitorAI || ai.installedModels.isEmpty)
 
+                    Button {
+                        LocalAIChatWindowController.shared.metricsProvider = { currentMacTelemetrySummary() }
+                        LocalAIChatWindowController.shared.show(attachMetrics: false)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "bubble.left.and.text.bubble.right.fill")
+                            Text(L("Чат"))
+                        }
+                        .padding(.horizontal, 4)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .fixedSize()
+                    .disabled(ai.installedModels.isEmpty)
+                    .help(L("Чат с Colibri AI"))
+
                     if monitorAIResult != nil {
                         Button { monitorAIResult = nil } label: {
                             Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
@@ -349,6 +366,15 @@ struct CompactMenuPopoverView: View {
                 }
             }
         }
+    }
+
+    private func currentMacTelemetrySummary() -> String {
+        let s = monitor.snapshot
+        let cpu = s.cpu.usage.map { "\(Int($0.rounded()))%" } ?? "—"
+        let temp = s.cpuTemperature.map { "\(Int($0.rounded()))°C" } ?? "—"
+        let gpu = s.gpu.map { "\(Int($0.rounded()))%" } ?? "—"
+        let apps = monitor.runningApps.filter { $0.activationPolicy == .regular }.prefix(8).map { $0.localizedName ?? "App" }.joined(separator: ", ")
+        return "CPU: \(cpu), Temp: \(temp), GPU: \(gpu), RAM: \(Fmt.bytes(s.memory.used))/\(Fmt.bytes(s.memory.total)), Apps: \(apps)"
     }
 
     private var appsTab: some View {

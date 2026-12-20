@@ -1098,3 +1098,25 @@
 "Повторный детальный поиск" = "Deep re-scanning image";
 
 "Размыть вручную (клик или рамка)" = "Manual Blur (Click or Drag)";
+
+"Чат с Colibri AI" = "Colibri AI Chat";
+"Чат с AI" = "AI Chat";
+"Очистить чат" = "Clear Chat";
+"Локальный AI-ассистент MacInfo" = "MacInfo Local AI Assistant";
+"Задайте вопрос или прикрепите текущие метрики Mac для диагностики." = "Ask a question or attach live Mac metrics for diagnostics.";
+"Запуск модели…" = "Starting model…";
+"Colibri думает…" = "Colibri is thinking…";
+"Добавить метрики Mac в контекст" = "Attach Mac metrics to context";
+"Напишите сообщение…" = "Type a message…";
+"Модель не установлена (скачайте в Настройках)" = "No model installed (download in Settings)";
+"Готов в памяти" = "Ready in RAM";
+"Загрузка в RAM…" = "Loading into RAM…";
+"Генерация ответа…" = "Generating reply…";
+"Ожидает запроса" = "Idle";
+"С метриками Mac" = "With Mac metrics";
+"Копировать" = "Copy";
+
+"Чат" = "Chat";
+
+"Проверь состояние и температуру Mac" = "Check Mac status and temperatures";
+"Какие процессы сильнее всего нагружают систему?" = "Which processes use the most resources?";
