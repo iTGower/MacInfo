@@ -442,9 +442,12 @@ struct CompactMenuPopoverView: View {
                                     }
                                 } label: {
                                     HStack(spacing: 4) {
-                                        if isRunningAIAudit || ai.status == .starting || ai.status == .thinking {
+                                        if isRunningAIAudit {
                                             ProgressView().controlSize(.mini)
                                             Text(ai.status == .starting ? L("Запуск AI…") : L("AI-анализ…"))
+                                        } else if ai.isBusy {
+                                            Image(systemName: "hourglass")
+                                            Text(L("AI занят…"))
                                         } else {
                                             Image(systemName: "sparkles")
                                             Text(L("AI-аудит отчёта"))

@@ -258,6 +258,7 @@
 "Процессор" = "Processor";
 "Процессор: %@" = "Processor: %@";
 "Процессы по использованию памяти" = "Processes by memory usage";
+"Разрезать" = "Cut";
 "Работа от батареи" = "On battery";
 "Распределение" = "Breakdown";
 "Результат операции" = "Operation result";
@@ -1059,3 +1060,41 @@
 "Gatekeeper, сертификаты подписи и AI-аудит сборки." = "Gatekeeper, signing certificates, and AI build audit.";
 
 "Вычисления выполняются локально на вашем Mac. Движок выгружается из RAM через 5 минут простоя." = "Computations run locally on your Mac. The engine unloads from RAM after 5 minutes of inactivity.";
+
+"AI занят…" = "AI is busy…";
+
+// MARK: - Privacy Agent
+"Скрыть всё (пароли, почты, лица)" = "Hide All (Passwords, Emails, Faces)";
+"Только пароли и ключи" = "Passwords & Keys Only";
+"Только почты, телефоны и IP" = "Emails, Phones & IPs Only";
+"Только лица" = "Faces Only";
+
+"Убрать фон" = "Remove BG";
+"Авто-кроп" = "Auto-Crop";
+
+// MARK: - Screenshot AI Agent
+"AI-агент редактора" = "Editor AI Agent";
+"Например: скрой лица, обрежь и переведи…" = "e.g. hide faces, crop window & translate…";
+"Планирование шагов…" = "Planning steps…";
+"Шаг" = "Step";
+"Скрытие личных данных" = "Redacting sensitive data";
+"Скрытие лиц" = "Blurring faces";
+"Скрытие паролей и ключей" = "Redacting passwords & keys";
+"Скрытие почт, телефонов и IP" = "Redacting emails, phones & IPs";
+"Умная обрезка по окну" = "Smart window crop";
+"Удаление фона" = "Removing background";
+"Оформление на градиентном фоне" = "Applying adaptive backdrop";
+"Распознавание и копирование текста" = "Extracting & copying text";
+"AI-перевод и разбор текста" = "AI translating & explaining text";
+"Не удалось распознать команду. Попробуйте: «скрой лица, обрежь по окну и переведи»." = "Could not understand command. Try: 'hide faces, crop window and translate'.";
+
+"Скрыть данные (AI)" = "Redact Data (AI)";
+"Поиск…" = "Scanning…";
+"Кроп" = "Crop";
+
+"Только имена контактов" = "Contact Names Only";
+"Пройти повторно (детально)" = "Re-scan Deeply (Detailed)";
+"Скрытие имён контактов" = "Redacting contact names";
+"Повторный детальный поиск" = "Deep re-scanning image";
+
+"Размыть вручную (клик или рамка)" = "Manual Blur (Click or Drag)";

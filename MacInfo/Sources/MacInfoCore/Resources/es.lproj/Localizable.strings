@@ -254,6 +254,7 @@
 "Процессор" = "Procesador";
 "Процессор: %@" = "Procesador: %@";
 "Процессы по использованию памяти" = "Procesos por uso de memoria";
+"Разрезать" = "Cortar";
 "Работа от батареи" = "Con batería";
 "Распределение" = "Distribución";
 "Результат операции" = "Resultado de la operación";
@@ -1064,3 +1065,41 @@
 "Gatekeeper, сертификаты подписи и AI-аудит сборки." = "Gatekeeper, certificados de firma y auditoría IA.";
 
 "Вычисления выполняются локально на вашем Mac. Движок выгружается из RAM через 5 минут простоя." = "Los cálculos se ejecutan localmente en tu Mac. El motor se descarga de la RAM tras 5 minutos de inactividad.";
+
+"AI занят…" = "IA ocupada…";
+
+// MARK: - Privacy Agent
+"Скрыть всё (пароли, почты, лица)" = "Ocultar todo (contraseñas, correos, rostros)";
+"Только пароли и ключи" = "Solo contraseñas y claves";
+"Только почты, телефоны и IP" = "Solo correos, teléfonos e IP";
+"Только лица" = "Solo rostros";
+
+"Убрать фон" = "Quitar fondo";
+"Авто-кроп" = "Auto-recorte";
+
+// MARK: - Screenshot AI Agent
+"AI-агент редактора" = "Agente IA del editor";
+"Например: скрой лица, обрежь и переведи…" = "ej. oculta rostros, recorta y traduce…";
+"Планирование шагов…" = "Planificando pasos…";
+"Шаг" = "Paso";
+"Скрытие личных данных" = "Ocultando datos sensibles";
+"Скрытие лиц" = "Ocultando rostros";
+"Скрытие паролей и ключей" = "Ocultando contraseñas y claves";
+"Скрытие почт, телефонов и IP" = "Ocultando correos, teléfonos e IP";
+"Умная обрезка по окну" = "Recorte inteligente de ventana";
+"Удаление фона" = "Eliminando fondo";
+"Оформление на градиентном фоне" = "Aplicando fondo degradado";
+"Распознавание и копирование текста" = "Extrayendo y copiando texto";
+"AI-перевод и разбор текста" = "Traducción y análisis IA";
+"Не удалось распознать команду. Попробуйте: «скрой лица, обрежь по окну и переведи»." = "No se entendió el comando. Prueba: 'oculta rostros, recorta y traduce'.";
+
+"Скрыть данные (AI)" = "Ocultar datos (IA)";
+"Поиск…" = "Buscando…";
+"Кроп" = "Recorte";
+
+"Только имена контактов" = "Solo nombres de contactos";
+"Пройти повторно (детально)" = "Volver a escanear (detallado)";
+"Скрытие имён контактов" = "Ocultando nombres de contactos";
+"Повторный детальный поиск" = "Reescaneo detallado";
+
+"Размыть вручную (клик или рамка)" = "Desenfoque manual (clic o arrastrar)";

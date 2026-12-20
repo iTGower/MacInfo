@@ -29,6 +29,7 @@ public final class LocalAIService: NSObject {
     public static let shared = LocalAIService()
     
     public var status: LocalAIStatus = .idle
+    public var isBusy: Bool { status == .starting || status == .thinking }
     public var selectedModelID: String {
         didSet { UserDefaults.standard.set(selectedModelID, forKey: "MacInfo.SelectedAIModel") }
     }

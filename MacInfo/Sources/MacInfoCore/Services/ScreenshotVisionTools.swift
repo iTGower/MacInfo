@@ -63,6 +63,7 @@ struct ScreenshotAnnotation: Identifiable {
     var fontDesign: String = "default"
     var counterValue: Int = 1
     var redactStyle: RedactStyle = .blur
+    var isCircular: Bool = false
 }
 struct BackdropPreset: Identifiable, Equatable {
     let id: String
@@ -165,32 +166,258 @@ enum ScreenshotVisionTools {
             }
         }
     }
-    static func detectSensitiveNormalizedRects(in image: NSImage) async -> [CGRect] {
+    @MainActor
+    static func detectContactNameRects(in image: NSImage) async -> [CGRect] {
+        guard !LocalAIService.shared.installedModels.isEmpty,
+              let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [] }
+
+        let items: [(text: String, rect: CGRect)] = await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let req = VNRecognizeTextRequest()
+                req.recognitionLevel = .accurate
+                req.usesLanguageCorrection = false
+                let handler = VNImageRequestHandler(cgImage: cg, options: [:])
+                try? handler.perform([req])
+                let list = (req.results ?? []).compactMap { obs -> (String, CGRect)? in
+                    guard let s = obs.topCandidates(1).first?.string.trimmingCharacters(in: .whitespacesAndNewlines),
+                          s.count >= 2, s.count <= 45 else { return nil }
+                    let b = obs.boundingBox
+                    let r = CGRect(x: b.minX, y: 1.0 - b.maxY, width: b.width, height: b.height).insetBy(dx: -0.005, dy: -0.004)
+                    return (s, r)
+                }
+                cont.resume(returning: list)
+            }
+        }
+        guard !items.isEmpty else { return [] }
+
+        let numbered = items.enumerated().map { "\($0.offset): \($0.element.text)" }.joined(separator: "\n")
+        let sys = "You find personal names and contact names in OCR lines. Reply ONLY with comma-separated line numbers that contain a person's name or nickname (e.g. 0,3,5), or NONE."
+        guard let reply = try? await LocalAIService.shared.ask(systemPrompt: sys, userContent: numbered) else { return [] }
+
+        let indices = reply
+            .components(separatedBy: CharacterSet.decimalDigits.inverted)
+            .compactMap { Int($0) }
+            .filter { $0 >= 0 && $0 < items.count }
+
+        return Set(indices).map { items[$0].rect }
+    }
+
+    enum SensitiveDetectionMode {
+        case all
+        case passwordsAndKeys
+        case contactsAndIPs
+        case facesOnly
+        case namesOnly
+        case deepScan
+    }
+
+    struct SensitiveRegion {
+        let rect: CGRect
+        let isCircular: Bool
+    }
+
+    static func detectSensitiveNormalizedRects(in image: NSImage, mode: SensitiveDetectionMode = .all) async -> [CGRect] {
+        await detectSensitiveRegions(in: image, mode: mode).map(\.rect)
+    }
+
+    static func detectSensitiveRegions(in image: NSImage, mode: SensitiveDetectionMode = .all) async -> [SensitiveRegion] {
         guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [] }
         return await withCheckedContinuation { cont in
             DispatchQueue.global(qos: .userInitiated).async {
-                let req = VNRecognizeTextRequest(); req.recognitionLevel = .accurate; req.usesLanguageCorrection = false
+                var regions: [SensitiveRegion] = []
                 let handler = VNImageRequestHandler(cgImage: cg, options: [:])
-                try? handler.perform([req])
-                var rects: [CGRect] = []
-                for obs in (req.results ?? []) {
-                    guard let cand = obs.topCandidates(1).first else { continue }
-                    if containsSensitivePattern(cand.string) {
-                        let b = obs.boundingBox
-                        rects.append(CGRect(x: b.minX, y: 1.0 - b.maxY, width: b.width, height: b.height).insetBy(dx: -0.004, dy: -0.004))
+
+                if mode == .all || mode == .facesOnly || mode == .deepScan {
+                    var faceRects: [CGRect] = []
+                    let faceReq1 = VNDetectFaceRectanglesRequest()
+                    try? handler.perform([faceReq1])
+                    for face in (faceReq1.results ?? []) {
+                        let b = face.boundingBox
+                        faceRects.append(CGRect(x: b.minX, y: 1.0 - b.maxY, width: b.width, height: b.height).insetBy(dx: -0.008, dy: -0.008))
+                    }
+                    // Второй проход: тайловое 3.5x сканирование сеткой 3x3 с перекрытием для мелких аватарок (24-45 px)
+                    let cols = (mode == .deepScan) ? 4 : 3
+                    let rows = (mode == .deepScan) ? 4 : 3
+                    let overlap: CGFloat = 0.08
+                    let imgW = CGFloat(cg.width)
+                    let imgH = CGFloat(cg.height)
+                    for row in 0..<rows {
+                        for col in 0..<cols {
+                            let nx0 = max(0.0, CGFloat(col) / CGFloat(cols) - (col > 0 ? overlap : 0.0))
+                            let ny0 = max(0.0, CGFloat(row) / CGFloat(rows) - (row > 0 ? overlap : 0.0))
+                            let nx1 = min(1.0, CGFloat(col + 1) / CGFloat(cols) + (col < cols - 1 ? overlap : 0.0))
+                            let ny1 = min(1.0, CGFloat(row + 1) / CGFloat(rows) + (row < rows - 1 ? overlap : 0.0))
+                            let nw = nx1 - nx0
+                            let nh = ny1 - ny0
+                            let cropPx = CGRect(x: nx0 * imgW, y: ny0 * imgH, width: nw * imgW, height: nh * imgH)
+                            guard let tileCG = cg.cropping(to: cropPx),
+                                  let upTile = upscaledCGImage(tileCG, scale: (mode == .deepScan) ? 4.5 : 3.5) else { continue }
+                            let tileHandler = VNImageRequestHandler(cgImage: upTile, options: [:])
+                            let tileReq = VNDetectFaceRectanglesRequest()
+                            try? tileHandler.perform([tileReq])
+                            for face in (tileReq.results ?? []) {
+                                let b = face.boundingBox
+                                let topLeftX = nx0 + b.minX * nw
+                                let topLeftY = ny0 + (1.0 - b.maxY) * nh
+                                let r = CGRect(x: topLeftX, y: topLeftY, width: b.width * nw, height: b.height * nh).insetBy(dx: -0.006, dy: -0.006)
+                                let isDup = faceRects.contains { existing in
+                                    let inter = existing.intersection(r)
+                                    guard !inter.isNull else { return false }
+                                    let interArea = inter.width * inter.height
+                                    let minArea = min(existing.width * existing.height, r.width * r.height)
+                                    return minArea > 0 && (interArea / minArea) > 0.30
+                                }
+                                if !isDup { faceRects.append(r) }
+                            }
+                        }
+                    }
+                    for f in faceRects {
+                        let padW = f.width * 0.14
+                        let padH = f.height * 0.14
+                        let expanded = f.insetBy(dx: -padW, dy: -padH).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+                        regions.append(SensitiveRegion(rect: expanded, isCircular: true))
                     }
                 }
-                cont.resume(returning: rects)
+
+                if mode != .facesOnly {
+                    let textReq = VNRecognizeTextRequest()
+                    textReq.recognitionLevel = .accurate
+                    textReq.usesLanguageCorrection = false
+                    textReq.recognitionLanguages = ["en-US", "ru-RU"]
+                    try? handler.perform([textReq])
+
+                    let observations = textReq.results ?? []
+                    var redactNextLine = false
+
+                    for obs in observations {
+                        guard let cand = obs.topCandidates(1).first else { continue }
+                        let str = cand.string.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let b = obs.boundingBox
+                        let normRect = CGRect(x: b.minX, y: 1.0 - b.maxY, width: b.width, height: b.height).insetBy(dx: -0.005, dy: -0.004)
+
+                        if redactNextLine {
+                            redactNextLine = false
+                            if !str.isEmpty {
+                                regions.append(SensitiveRegion(rect: normRect, isCircular: false))
+                                continue
+                            }
+                        }
+
+                        if isPasswordLabelOnly(str) && (mode == .all || mode == .passwordsAndKeys) {
+                            redactNextLine = true
+                            continue
+                        }
+
+
+
+                        if containsSensitivePattern(str, mode: mode) {
+                            regions.append(SensitiveRegion(rect: normRect, isCircular: false))
+                        }
+                    }
+                }
+                cont.resume(returning: regions)
             }
         }
     }
-    private static func containsSensitivePattern(_ text: String) -> Bool {
-        let patterns = [#"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"#, #"\b(?:\d{1,3}\.){3}\d{1,3}\b"#, #"\b(?:\d[ -]*?){13,19}\b"#, #"(?:sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{10,})"#, #"(?:\+?\d[\d\s().-]{8,}\d)"#]
-        for pat in patterns {
-            if let regex = try? NSRegularExpression(pattern: pat), regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil { return true }
+
+    private static func isPasswordLabelOnly(_ text: String) -> Bool {
+        let lower = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " :：="))
+        let labels = ["password", "passwd", "pass", "secret", "api key", "apikey", "access token", "token", "private key", "пароль", "секретный ключ", "токен"]
+        return labels.contains(lower)
+    }
+
+    private static func containsSensitivePattern(_ text: String, mode: SensitiveDetectionMode) -> Bool {
+        let contactPatterns = [
+            #"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"#,
+            #"\b(?:\d{1,3}\.){3}\d{1,3}\b"#,
+            #"\b(?:\d[ -]*?){13,19}\b"#,
+            #"(?:(?:\+|8)[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|\+?\d[\d\s().-]{8,}\d)"#
+        ]
+        let secretPatterns = [
+            #"(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|eyJ[A-Za-z0-9_-]{10,}|xox[baprs]-[A-Za-z0-9-]{10,})"#,
+            #"(?i)(?:password|passwd|pwd|secret|token|api[_-]?key|auth|bearer|пароль|токен)\s*[:=]\s*\S{3,}"#,
+            #"[•●*]{5,}"#
+        ]
+
+        var activePatterns: [String] = []
+        if mode == .all || mode == .contactsAndIPs { activePatterns.append(contentsOf: contactPatterns) }
+        if mode == .all || mode == .passwordsAndKeys { activePatterns.append(contentsOf: secretPatterns) }
+
+        for pat in activePatterns {
+            if let regex = try? NSRegularExpression(pattern: pat),
+               regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil {
+                return true
+            }
         }
         return false
     }
+    private static func upscaledCGImage(_ cg: CGImage, scale: CGFloat) -> CGImage? {
+        let w = Int(CGFloat(cg.width) * scale)
+        let h = Int(CGFloat(cg.height) * scale)
+        guard w > 0, h > 0, w <= 8192, h <= 8192 else { return nil }
+        let ci = CIImage(cgImage: cg).transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        return sharedCIContext.createCGImage(ci, from: CGRect(x: 0, y: 0, width: w, height: h))
+    }
+
+    static func removeBackground(from image: NSImage) async -> NSImage? {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        return await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .userInitiated).async {
+                if #available(macOS 14.0, *) {
+                    let req = VNGenerateForegroundInstanceMaskRequest()
+                    let handler = VNImageRequestHandler(cgImage: cg, options: [:])
+                    do {
+                        try handler.perform([req])
+                        if let obs = req.results?.first {
+                            let maskedBuffer = try obs.generateMaskedImage(ofInstances: obs.allInstances, from: handler, croppedToInstancesExtent: false)
+                            let ciOut = CIImage(cvPixelBuffer: maskedBuffer)
+                            if let outCG = sharedCIContext.createCGImage(ciOut, from: ciOut.extent) {
+                                cont.resume(returning: NSImage(cgImage: outCG, size: image.size))
+                                return
+                            }
+                        }
+                    } catch {}
+                }
+                cont.resume(returning: nil)
+            }
+        }
+    }
+
+    static func autoCropWindow(from image: NSImage) async -> NSImage? {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        return await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let req = VNDetectRectanglesRequest()
+                req.minimumAspectRatio = 0.25
+                req.maximumAspectRatio = 4.0
+                req.minimumSize = 0.25
+                req.maximumObservations = 5
+                let handler = VNImageRequestHandler(cgImage: cg, options: [:])
+                try? handler.perform([req])
+
+                let candidates = (req.results ?? []).filter { $0.boundingBox.width * $0.boundingBox.height < 0.94 }
+                guard let best = candidates.max(by: { ($0.boundingBox.width * $0.boundingBox.height) < ($1.boundingBox.width * $1.boundingBox.height) }) else {
+                    cont.resume(returning: nil)
+                    return
+                }
+                let b = best.boundingBox
+                let w = CGFloat(cg.width)
+                let h = CGFloat(cg.height)
+                let cropRect = CGRect(
+                    x: max(0, b.minX * w - 4),
+                    y: max(0, (1.0 - b.maxY) * h - 4),
+                    width: min(w, b.width * w + 8),
+                    height: min(h, b.height * h + 8)
+                )
+                if let cropped = cg.cropping(to: cropRect) {
+                    cont.resume(returning: NSImage(cgImage: cropped, size: NSSize(width: cropped.width, height: cropped.height)))
+                } else {
+                    cont.resume(returning: nil)
+                }
+            }
+        }
+    }
+
     static func downscaled(_ image: NSImage, maxDimension: CGFloat) -> NSImage {
         let s = image.size
         let longest = max(s.width, s.height)
@@ -240,6 +467,23 @@ enum ScreenshotVisionTools {
         result.unlockFocus()
         return result
     }
+    private static func circularMask(in rect: CGRect) -> CIImage? {
+        guard rect.width > 2, rect.height > 2 else { return nil }
+        let grad = CIFilter.radialGradient()
+        grad.center = CGPoint(x: rect.width * 0.5, y: rect.height * 0.5)
+        grad.radius0 = Float(min(rect.width, rect.height) * 0.36)
+        grad.radius1 = Float(min(rect.width, rect.height) * 0.50)
+        grad.color0 = CIColor(red: 1, green: 1, blue: 1, alpha: 1)
+        grad.color1 = CIColor(red: 0, green: 0, blue: 0, alpha: 0)
+        guard let unitCircle = grad.outputImage?.cropped(to: CGRect(x: 0, y: 0, width: rect.width, height: rect.height)) else { return nil }
+        let sx = rect.width / min(rect.width, rect.height)
+        let sy = rect.height / min(rect.width, rect.height)
+        return unitCircle
+            .transformed(by: CGAffineTransform(scaleX: sx, y: sy))
+            .cropped(to: CGRect(x: 0, y: 0, width: rect.width, height: rect.height))
+            .transformed(by: CGAffineTransform(translationX: rect.minX, y: rect.minY))
+    }
+
     private static func applyAnnotations(to image: NSImage, annotations: [ScreenshotAnnotation], selectedID: UUID?, scaleFactor sf: CGFloat) -> NSImage {
         let size = image.size
         var working = image
@@ -251,12 +495,26 @@ enum ScreenshotVisionTools {
                 let normRect = CGRect(x: min(item.start.x, item.end.x), y: min(item.start.y, item.end.y), width: abs(item.end.x - item.start.x), height: abs(item.end.y - item.start.y))
                 guard normRect.width > 0.002, normRect.height > 0.002 else { continue }
                 let pxRect = CGRect(x: normRect.minX * ciBase.extent.width, y: (1.0 - normRect.maxY) * ciBase.extent.height, width: normRect.width * ciBase.extent.width, height: normRect.height * ciBase.extent.height).intersection(ciBase.extent)
+                var filteredPatch: CIImage?
                 if item.redactStyle == .blur {
                     let blur = CIFilter.gaussianBlur(); blur.inputImage = ciBase.clampedToExtent(); blur.radius = 14
-                    if let out = blur.outputImage?.cropped(to: pxRect) { composited = out.composited(over: composited) }
+                    filteredPatch = blur.outputImage?.cropped(to: pxRect)
                 } else if item.redactStyle == .pixelate {
                     let pix = CIFilter.pixellate(); pix.inputImage = ciBase.clampedToExtent(); pix.scale = max(14, Float(min(pxRect.width, pxRect.height) * 0.25))
-                    if let out = pix.outputImage?.cropped(to: pxRect) { composited = out.composited(over: composited) }
+                    filteredPatch = pix.outputImage?.cropped(to: pxRect)
+                }
+                if let patch = filteredPatch {
+                    if item.isCircular, let ovalMask = circularMask(in: pxRect) {
+                        let blend = CIFilter.blendWithMask()
+                        blend.inputImage = patch
+                        blend.backgroundImage = composited
+                        blend.maskImage = ovalMask
+                        if let maskedOut = blend.outputImage?.cropped(to: ciBase.extent) {
+                            composited = maskedOut
+                        }
+                    } else {
+                        composited = patch.composited(over: composited)
+                    }
                 }
             }
             if let outCG = sharedCIContext.createCGImage(composited, from: ciBase.extent) { working = NSImage(cgImage: outCG, size: size) }
@@ -271,7 +529,7 @@ enum ScreenshotVisionTools {
             item.color.setStroke(); item.color.setFill()
             switch item.tool {
             case .move: break
-            case .redact: if item.redactStyle == .solid { NSColor.black.setFill(); NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4).fill() }
+            case .redact: if item.redactStyle == .solid { NSColor.black.setFill(); (item.isCircular ? NSBezierPath(ovalIn: rect) : NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)).fill() }
             case .rectangle: let p = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4); p.lineWidth = item.lineWidth * sf; p.stroke()
             case .ellipse: let p = NSBezierPath(ovalIn: rect); p.lineWidth = item.lineWidth * sf; p.stroke()
             case .line: let p = NSBezierPath(); p.lineWidth = item.lineWidth * sf; p.lineCapStyle = .round; p.move(to: p1); p.line(to: p2); p.stroke()

@@ -399,6 +399,7 @@ struct ScreenshotEditorView: View {
     @State private var selectedColor: Color = .red
     @State private var lineWidth: CGFloat = 4
     @State private var redactStyle: RedactStyle = .blur
+    @State private var redactCircular: Bool = false
     @State private var annotations: Array<ScreenshotAnnotation> = Array()
     @State private var activeDraft: ScreenshotAnnotation?
     @State private var draggedAnnotationIndex: Int?
@@ -420,6 +421,10 @@ struct ScreenshotEditorView: View {
     @State private var shadowOpacity: Double = 0.35
     @State private var adjustments = ImageAdjustments()
     @State private var isDetectingSensitive = false
+    @State private var isProcessingVision = false
+    @State private var agentPrompt: String = ""
+    @State private var agentStatusText: String?
+    @State private var isRunningAgent = false
     @State private var ocrCopied = false
     @State private var ai = LocalAIService.shared
     @State private var aiOCRResult: String?
@@ -440,6 +445,149 @@ struct ScreenshotEditorView: View {
     }
     private var renderedImage: NSImage {
         ScreenshotVisionTools.renderComposite(baseImage: workingImage, referenceWidth: 1400, adjustments: adjustments, annotations: annotations, selectedID: nil, backdrop: selectedBackdrop, padding: padding, cornerRadius: cornerRadius, borderWidth: borderWidth, shadowOpacity: shadowOpacity)
+    }
+    private func runScreenshotAgent() {
+        let query = agentPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty, !isRunningAgent else { return }
+        isRunningAgent = true
+        agentStatusText = L("Планирование шагов…")
+
+        Task { @MainActor in
+            defer {
+                isRunningAgent = false
+                isProcessingVision = false
+                isDetectingSensitive = false
+                isAnalyzingOCR = false
+            }
+            let steps = await ScreenshotAgentService.shared.planActions(for: query)
+            guard !steps.isEmpty else {
+                agentStatusText = L("Не удалось распознать команду. Попробуйте: «скрой лица, обрежь по окну и переведи».")
+                return
+            }
+
+            for (idx, step) in steps.enumerated() {
+                agentStatusText = "\(L("Шаг")) \(idx + 1)/\(steps.count): \(step.localizedTitle)…"
+                switch step {
+                case .autoCrop:
+                    if let cropped = await ScreenshotVisionTools.autoCropWindow(from: workingImage) {
+                        workingImage = cropped
+                        previewBaseImage = ScreenshotVisionTools.downscaled(cropped, maxDimension: 1400)
+                        annotations.removeAll()
+                    }
+                case .removeBg:
+                    if let cut = await ScreenshotVisionTools.removeBackground(from: workingImage) {
+                        workingImage = cut
+                        previewBaseImage = ScreenshotVisionTools.downscaled(cut, maxDimension: 1400)
+                    }
+                case .redactAll:
+                    let regions = await ScreenshotVisionTools.detectSensitiveRegions(in: workingImage, mode: .all)
+                    appendUniqueRedactions(regions)
+                case .redactFaces:
+                    let regions = await ScreenshotVisionTools.detectSensitiveRegions(in: workingImage, mode: .facesOnly)
+                    appendUniqueRedactions(regions)
+                case .redactPasswords:
+                    let regions = await ScreenshotVisionTools.detectSensitiveRegions(in: workingImage, mode: .passwordsAndKeys)
+                    appendUniqueRedactions(regions)
+                case .redactContacts:
+                    let regions = await ScreenshotVisionTools.detectSensitiveRegions(in: workingImage, mode: .contactsAndIPs)
+                    appendUniqueRedactions(regions)
+                case .redactNames:
+                    let regions = await ScreenshotVisionTools.detectContactNameRects(in: workingImage).map { ScreenshotVisionTools.SensitiveRegion(rect: $0, isCircular: false) }
+                    appendUniqueRedactions(regions)
+                case .deepScan:
+                    let composite = ScreenshotVisionTools.renderComposite(baseImage: workingImage, referenceWidth: max(workingImage.size.width, 1400), adjustments: adjustments, annotations: annotations, selectedID: nil, backdrop: selectedBackdrop, padding: 0, cornerRadius: 0, borderWidth: 0, shadowOpacity: 0)
+                    let regions = await ScreenshotVisionTools.detectSensitiveRegions(in: composite, mode: .deepScan)
+                    appendUniqueRedactions(regions)
+                case .beautify:
+                    selectedBackdrop = ScreenshotVisionTools.adaptiveBackdrop(for: workingImage)
+                    if padding < 24 { padding = 28 }
+                    if cornerRadius < 10 { cornerRadius = 14 }
+                case .ocrCopy:
+                    let txt = await ScreenshotVisionTools.recognizeText(in: workingImage)
+                    if !txt.isEmpty {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(txt, forType: .string)
+                        ocrCopied = true
+                    }
+                case .aiExplain:
+                    let txt = await ScreenshotVisionTools.recognizeText(in: workingImage)
+                    if !txt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        let prompt = "Ты встроенный AI-ассистент в редакторе скриншотов macOS. Тебе передан текст, распознанный со скриншота (OCR). Если текст на иностранном языке — переведи его на русский. Если это ошибка, код или интерфейс — кратко объясни суть и решение."
+                        if let reply = try? await ai.ask(systemPrompt: prompt, userContent: txt) {
+                            aiOCRResult = reply
+                        }
+                    }
+                }
+            }
+            agentStatusText = "\(L("Готово")) (\(steps.count))"
+            agentPrompt = ""
+        }
+    }
+
+    private func runRemoveBackground() {
+        isProcessingVision = true
+        Task { @MainActor in
+            if let cut = await ScreenshotVisionTools.removeBackground(from: workingImage) {
+                workingImage = cut
+                previewBaseImage = ScreenshotVisionTools.downscaled(cut, maxDimension: 1400)
+            }
+            isProcessingVision = false
+        }
+    }
+
+    private func runAutoCrop() {
+        isProcessingVision = true
+        Task { @MainActor in
+            if let cropped = await ScreenshotVisionTools.autoCropWindow(from: workingImage) {
+                workingImage = cropped
+                previewBaseImage = ScreenshotVisionTools.downscaled(cropped, maxDimension: 1400)
+                annotations.removeAll()
+            }
+            isProcessingVision = false
+        }
+    }
+
+    private func appendUniqueRedactions(_ regions: [ScreenshotVisionTools.SensitiveRegion]) {
+        for item in regions {
+            let r = item.rect
+            let alreadyCovered = annotations.contains { ann in
+                guard ann.tool == .redact else { return false }
+                let existing = CGRect(
+                    x: min(ann.start.x, ann.end.x),
+                    y: min(ann.start.y, ann.end.y),
+                    width: abs(ann.end.x - ann.start.x),
+                    height: abs(ann.end.y - ann.start.y)
+                )
+                let inter = existing.intersection(r)
+                guard !inter.isNull else { return false }
+                let minArea = min(existing.width * existing.height, r.width * r.height)
+                return minArea > 0 && ((inter.width * inter.height) / minArea) > 0.45
+            }
+            if !alreadyCovered {
+                annotations.append(ScreenshotAnnotation(tool: .redact, start: r.origin, end: CGPoint(x: r.maxX, y: r.maxY), color: .black, lineWidth: 3, redactStyle: redactStyle, isCircular: item.isCircular))
+            }
+        }
+    }
+
+    private func runPrivacyAgent(mode: ScreenshotVisionTools.SensitiveDetectionMode) {
+        isDetectingSensitive = true
+        Task { @MainActor in
+            let sourceImg = (mode == .deepScan) ? ScreenshotVisionTools.renderComposite(
+                baseImage: workingImage,
+                referenceWidth: max(workingImage.size.width, 1400),
+                adjustments: adjustments,
+                annotations: annotations,
+                selectedID: nil,
+                backdrop: selectedBackdrop,
+                padding: 0,
+                cornerRadius: 0,
+                borderWidth: 0,
+                shadowOpacity: 0
+            ) : workingImage
+            let regions = (mode == .namesOnly) ? await ScreenshotVisionTools.detectContactNameRects(in: sourceImg).map { ScreenshotVisionTools.SensitiveRegion(rect: $0, isCircular: false) } : await ScreenshotVisionTools.detectSensitiveRegions(in: sourceImg, mode: mode)
+            appendUniqueRedactions(regions)
+            isDetectingSensitive = false
+        }
     }
     var body: some View {
         VStack(spacing: 0) {
@@ -514,6 +662,34 @@ struct ScreenshotEditorView: View {
                     Picker("", selection: $redactStyle) {
                         Text(L("Размытие")).tag(RedactStyle.blur); Text(L("Пикселизация")).tag(RedactStyle.pixelate); Text(L("Заливка")).tag(RedactStyle.solid)
                     }.labelsHidden().frame(width: 120)
+
+                    HStack(spacing: 4) {
+                        Button {
+                            redactCircular = false
+                            if let selID = selectedAnnotationID, let idx = annotations.firstIndex(where: { $0.id == selID }), annotations[idx].tool == .redact {
+                                annotations[idx].isCircular = false
+                            }
+                        } label: {
+                            Image(systemName: "rectangle.dashed")
+                                .font(.system(size: 11))
+                                .frame(width: 24, height: 22)
+                                .background(!redactCircular ? Color.accentColor : Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
+                                .foregroundStyle(!redactCircular ? .white : .primary)
+                        }.buttonStyle(.plain)
+
+                        Button {
+                            redactCircular = true
+                            if let selID = selectedAnnotationID, let idx = annotations.firstIndex(where: { $0.id == selID }), annotations[idx].tool == .redact {
+                                annotations[idx].isCircular = true
+                            }
+                        } label: {
+                            Image(systemName: "circle.dashed")
+                                .font(.system(size: 11))
+                                .frame(width: 24, height: 22)
+                                .background(redactCircular ? Color.accentColor : Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
+                                .foregroundStyle(redactCircular ? .white : .primary)
+                        }.buttonStyle(.plain)
+                    }
                 }
                 Spacer()
                 Button { if !annotations.isEmpty { _ = annotations.removeLast() } } label: { Image(systemName: "arrow.uturn.backward") }.disabled(annotations.isEmpty)
@@ -569,7 +745,7 @@ struct ScreenshotEditorView: View {
                                                     }
                                                     if activeDraft == nil {
                                                         let s = normalizedPoint(val.startLocation, in: imgGeo.size)
-                                                        activeDraft = ScreenshotAnnotation(tool: selectedTool, start: s, end: p, points: Array(arrayLiteral: s, p), color: NSColor(selectedColor), lineWidth: lineWidth, text: textInput, fontSize: textFontSize, isBold: textIsBold, isItalic: textIsItalic, hasTextBackground: textHasBackground, fontDesign: textFontDesign, counterValue: counterIndex, redactStyle: redactStyle)
+                                                        activeDraft = ScreenshotAnnotation(tool: selectedTool, start: s, end: p, points: Array(arrayLiteral: s, p), color: NSColor(selectedColor), lineWidth: lineWidth, text: textInput, fontSize: textFontSize, isBold: textIsBold, isItalic: textIsItalic, hasTextBackground: textHasBackground, fontDesign: textFontDesign, counterValue: counterIndex, redactStyle: redactStyle, isCircular: (selectedTool == .redact ? redactCircular : false))
                                                     } else {
                                                         activeDraft?.end = p
                                                         if selectedTool == .pen { activeDraft?.points.append(p) }
@@ -582,7 +758,20 @@ struct ScreenshotEditorView: View {
                                                         lastDragNormalized = nil
                                                         return
                                                     }
-                                                    if let done = activeDraft {
+                                                    if var done = activeDraft {
+                                                        if done.tool == .redact {
+                                                            let w = abs(done.end.x - done.start.x)
+                                                            let h = abs(done.end.y - done.start.y)
+                                                            if w < 0.008 && h < 0.008 {
+                                                                let aspect = max(0.3, workingImage.size.width / max(1, workingImage.size.height))
+                                                                let rx: CGFloat = done.isCircular ? 0.016 : 0.045
+                                                                let ry: CGFloat = (done.isCircular ? 0.016 : 0.013) * aspect
+                                                                let cx = done.start.x
+                                                                let cy = done.start.y
+                                                                done.start = CGPoint(x: max(0, cx - rx), y: max(0, cy - ry))
+                                                                done.end = CGPoint(x: min(1, cx + rx), y: min(1, cy + ry))
+                                                            }
+                                                        }
                                                         annotations.append(done); selectedAnnotationID = done.id
                                                         if done.tool == .counter { counterIndex += 1 }
                                                         if done.tool == .text { selectedTool = .move }
@@ -692,16 +881,107 @@ struct ScreenshotEditorView: View {
                             }
                         }
                         Divider()
-                        Button {
-                            isDetectingSensitive = true
-                            Task { @MainActor in
-                                let rects = await ScreenshotVisionTools.detectSensitiveNormalizedRects(in: workingImage)
-                                for r in rects { annotations.append(ScreenshotAnnotation(tool: .redact, start: r.origin, end: CGPoint(x: r.maxX, y: r.maxY), color: .black, lineWidth: 3, redactStyle: redactStyle)) }
-                                isDetectingSensitive = false
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 5) {
+                                Image(systemName: "wand.and.stars")
+                                    .foregroundStyle(.purple)
+                                Text(L("AI-агент редактора"))
+                                    .font(.caption.weight(.semibold))
                             }
+                            HStack(spacing: 4) {
+                                TextField(L("Например: скрой лица, обрежь и переведи…"), text: $agentPrompt)
+                                    .textFieldStyle(.roundedBorder)
+                                    .font(.caption)
+                                    .onSubmit { runScreenshotAgent() }
+                                    .disabled(isRunningAgent)
+
+                                Button {
+                                    runScreenshotAgent()
+                                } label: {
+                                    if isRunningAgent {
+                                        ProgressView().controlSize(.mini)
+                                    } else {
+                                        Image(systemName: "arrow.up.circle.fill")
+                                            .font(.system(size: 16))
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(agentPrompt.trimmingCharacters(in: .whitespaces).isEmpty ? .secondary : Color.accentColor)
+                                .disabled(isRunningAgent || agentPrompt.trimmingCharacters(in: .whitespaces).isEmpty)
+                            }
+                            if let status = agentStatusText {
+                                Text(status)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        HStack(spacing: 4) {
+                            Button {
+                                runPrivacyAgent(mode: .all)
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "eye.slash.fill")
+                                    Text(isDetectingSensitive ? L("Поиск…") : L("Скрыть данные (AI)")).lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(isDetectingSensitive)
+
+                            Menu {
+                                Button(L("Скрыть всё (пароли, почты, лица)")) { runPrivacyAgent(mode: .all) }
+                                Divider()
+                                Button(L("Только пароли и ключи")) { runPrivacyAgent(mode: .passwordsAndKeys) }
+                                Button(L("Только почты, телефоны и IP")) { runPrivacyAgent(mode: .contactsAndIPs) }
+                                Button(L("Только имена контактов")) { runPrivacyAgent(mode: .namesOnly) }
+                                Button(L("Только лица")) { runPrivacyAgent(mode: .facesOnly) }
+                                Divider()
+                                Button(L("Пройти повторно (детально)")) { runPrivacyAgent(mode: .deepScan) }
+                            } label: {
+                                EmptyView()
+                            }
+                            .menuStyle(.borderedButton)
+                            .fixedSize()
+                            .disabled(isDetectingSensitive)
+                        }
+                        HStack(spacing: 6) {
+                            Button {
+                                runRemoveBackground()
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "person.crop.rectangle")
+                                    Text(L("Убрать фон")).lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(isProcessingVision)
+
+                            Button {
+                                runAutoCrop()
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "viewfinder")
+                                    Text(L("Кроп")).lineLimit(1)
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(isProcessingVision)
+                        }
+                        Button {
+                            selectedTool = .redact
+                            redactStyle = .blur
                         } label: {
-                            HStack { Image(systemName: "eye.slash.fill"); Text(isDetectingSensitive ? L("Поиск данных…") : L("Скрыть личные данные (AI)")) }.frame(maxWidth: .infinity)
-                        }.buttonStyle(.bordered).disabled(isDetectingSensitive)
+                            HStack(spacing: 5) {
+                                Image(systemName: "eye.slash")
+                                Text(L("Размыть вручную (клик или рамка)"))
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(selectedTool == .redact ? .accentColor : nil)
                         Button {
                             Task { @MainActor in
                                 let txt = await ScreenshotVisionTools.recognizeText(in: workingImage)

@@ -55,7 +55,10 @@ struct CleanerView: View {
                             HStack(spacing: 5) {
                                 if isAnalyzingCleaner {
                                     ProgressView().controlSize(.small)
-                                    Text(L("AI-анализ…"))
+                                    Text(ai.status == .starting ? L("Запуск AI…") : L("AI-анализ…"))
+                                } else if ai.isBusy {
+                                    Image(systemName: "hourglass")
+                                    Text(L("AI занят…"))
                                 } else {
                                     Image(systemName: "sparkles")
                                     Text(L("AI-советы"))

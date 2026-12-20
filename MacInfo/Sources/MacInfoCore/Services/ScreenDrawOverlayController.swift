@@ -18,7 +18,12 @@ final class ScreenDrawOverlayController: ObservableObject {
     func start() {
         stop()
         guard let screen = NSScreen.main else { return }
-        for w in NSApp.windows where w.isVisible && !(w is NSPanel) { w.orderOut(nil) }
+        for w in NSApp.windows where w.isVisible && w.level == .normal && !(w is NSPanel) {
+            let typeName = String(describing: type(of: w))
+            if !typeName.contains("StatusBar") && !typeName.contains("MenuBarExtra") {
+                w.orderOut(nil)
+            }
+        }
         isActive = true
         isClickThrough = false
         let canvas = KeyableOverlayPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
