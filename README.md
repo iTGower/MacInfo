@@ -92,14 +92,28 @@ Switch active output and input audio devices, adjust volume and balance, change 
 
 ---
 
-## Network & Bluetooth
+## Network, Bluetooth & USB
 
-Monitor real-time network throughput, gateway & `1.1.1.1` Ping/Jitter diagnostics, one-click DNS presets, human-readable Wi-Fi controller chipsets, and Bluetooth controller & paired device details.
+Monitor real-time network throughput, gateway & `1.1.1.1` Ping/Jitter diagnostics, one-click DNS presets, `CoreWLAN` Wi-Fi specs, `iPhone`/`iPad USB` connections, Bluetooth controller & paired device details, and live USB host controllers, buses, ACPI port mapping, and hotplug devices.
 
 <table>
   <tr>
-    <td width="50%"><img src="screenshots/network.png" alt="Network Diagnostics & Interfaces"></td>
-    <td width="50%"><img src="screenshots/bluetooth.png" alt="Bluetooth Controller & Devices"></td>
+    <td width="33.3%"><img src="screenshots/network.png" alt="Network Diagnostics & Interfaces"></td>
+    <td width="33.3%"><img src="screenshots/bluetooth.png" alt="Bluetooth Controller & Devices"></td>
+    <td width="33.3%"><img src="screenshots/usb.png" alt="USB Controllers & Devices"></td>
+  </tr>
+</table>
+
+---
+
+## Built-in Screenshot & Video Editors
+
+Capture, annotate, redact sensitive faces/names, apply `PatchMatch` object removal, straighten perspective, add a custom `MacInfo` watermark, or trim, convert, and AI-translate `.srt` subtitles in built-in native editors.
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/photo.png" alt="Built-in Screenshot Editor & Watermark"></td>
+    <td width="50%"><img src="screenshots/video.png" alt="Built-in Video Editor & AI Subtitles"></td>
   </tr>
 </table>
 
@@ -127,12 +141,12 @@ Completely uninstall applications together with their leftover caches and prefer
 * **OS:** macOS 15.6 (Sequoia) or later
 * **Architecture:** Apple Silicon (M1 / M2 / M3 / M4 and newer) or Intel processors (including OpenCore Hackintosh)
 
-### Pro Screenshot Editor Workspace & Content-Aware Tools (v4.5.0)
+### Pro Screenshot Editor Workspace & Content-Aware Tools (v4.6.0)
 - **Compositor-Style Workspace:** Vertical left Tool Rail, contextual top tool bar, bottom status/zoom bar, 3-tab right inspector (`AI`, `Backdrop`, `Adjustments`), and global `Undo` (`Cmd+Z`) across crops, background removal, transforms, and layers.
 - **Content-Aware Spot Healing (Multi-scale PatchMatch):** Erase objects, wires, or clutter using a freehand brush (with adjustable size), circle, or rectangle with texture synthesis and layer caching.
 - **Perspective Crop & Histogram Auto Levels:** Drag 4 corner handles to straighten angled documents or screens, and balance exposure, contrast, and white balance in one click.
 
-### Screenshot Editor AI Agent (v4.5.0)
+### Screenshot Editor AI Agent (v4.6.0)
 - **Natural-Language Task Planner:** Execute multi-step workflows in plain language across all 5 supported UI languages (`EN`, `RU`, `DE`, `ES`, `ZH-Hans`), e.g. *"hide faces and names, auto-crop window, and translate text"*.
 - **Smart Privacy Redaction:** Automatic multi-scale face detection with soft circular radial blur, AI-powered contact name & password/token redaction, and deep 4×4 re-scan mode.
 - **One-Click Vision Tools & Manual Stamp:** Instant background removal, smart window auto-crop, and a one-click/drag manual blur tool with rectangle or circle shape toggles.
@@ -170,7 +184,7 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 
 **Made by opusiT** ([@iTGower](https://github.com))
 
-### Native Colibri AI Chat Window (v4.5.0)
+### Native Colibri AI Chat Window (v4.6.0)
 - **Built-in macOS Chat Window:** Dedicated native chat interface accessible directly from the menu bar popover with instant model switching (`4B` / `9B` / `27B`) and live engine status.
 - **Live Mac Telemetry Context:** One-click toggle to attach real-time CPU, GPU, temperature, RAM, fan, and active app metrics to your questions, plus quick diagnostic prompt chips.
 - **Full 5-Language Localization:** Complete localization of UI, quick prompts, and model labels across `EN`, `RU`, `DE`, `ES`, and `ZH-Hans`.
