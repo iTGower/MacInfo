@@ -1158,3 +1158,18 @@
 "Прозрачность" = "Opacity";
 
 "Подключено по USB" = "Connected via USB";
+
+// MARK: - USB Hardware View
+"Контроллеры, шины и подключённые USB-устройства" = "Host controllers, buses, and connected USB devices";
+"Отчёт о системе" = "System Information";
+"Контроллеры USB" = "USB Host Controllers";
+"Подключённые устройства USB" = "Connected USB Devices";
+"Внешние USB-устройства не подключены" = "No external USB devices connected";
+"Шина" = "Bus";
+"Доп. ток" = "Extra Current";
+"Том" = "Volume";
+"Устройство безопасно извлечено" = "Device safely ejected";
+
+"Версия прошивки" = "Firmware Version";
+
+"Обновить" = "Refresh";

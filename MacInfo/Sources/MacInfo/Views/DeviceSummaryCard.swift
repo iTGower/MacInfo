@@ -195,7 +195,7 @@ private struct MacMiniM4Illustration: View {
         ZStack {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(.primary, lineWidth: 5.5)
-                .frame(width: 85, height: 48)
+                .frame(width: 95, height: 48)
 
             HStack {
                 HStack(spacing: 4) {
@@ -219,7 +219,7 @@ private struct MacMiniM4Illustration: View {
                 }
             }
             .padding(.horizontal, 20)
-            .frame(width: 85, height: 48)
+            .frame(width: 95, height: 48)
             .offset(y: 4.5)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)

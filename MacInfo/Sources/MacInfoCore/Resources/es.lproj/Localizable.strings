@@ -1163,3 +1163,18 @@
 "Прозрачность" = "Opacidad";
 
 "Подключено по USB" = "Conectado por USB";
+
+// MARK: - USB Hardware View
+"Контроллеры, шины и подключённые USB-устройства" = "Controladores, buses y dispositivos USB conectados";
+"Отчёт о системе" = "Información del Sistema";
+"Контроллеры USB" = "Controladores USB";
+"Подключённые устройства USB" = "Dispositivos USB conectados";
+"Внешние USB-устройства не подключены" = "No hay dispositivos USB externos conectados";
+"Шина" = "Bus";
+"Доп. ток" = "Corriente extra";
+"Том" = "Volumen";
+"Устройство безопасно извлечено" = "Dispositivo expulsado de forma segura";
+
+"Версия прошивки" = "Versión de firmware";
+
+"Обновить" = "Actualizar";

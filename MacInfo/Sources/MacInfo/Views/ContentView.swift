@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Destination: String, CaseIterable, Identifiable {
-    case overview, monitor, optimize, applications, clean, trim, cpu, memory, storage, graphics, battery, cooling, network, audio, bluetooth
+    case overview, monitor, optimize, applications, clean, trim, cpu, memory, storage, graphics, battery, cooling, network, audio, bluetooth, usb
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -20,6 +20,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .network: L("Сеть")
         case .audio: L("Аудио")
         case .bluetooth: "Bluetooth"
+        case .usb: "USB"
         }
     }
     var icon: String {
@@ -39,6 +40,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .network: "network"
         case .audio: "speaker.wave.2"
         case .bluetooth: "bluetooth.template"
+        case .usb: "cable.connector"
         }
     }
 }
@@ -101,7 +103,7 @@ struct ContentView: View {
                     sectionLabel(L("УТИЛИТЫ"))
                     ForEach([Destination.optimize, .applications, .clean, .trim]) { navRow($0) }
                     sectionLabel(L("ОБОРУДОВАНИЕ"))
-                    ForEach([Destination.cpu, .memory, .storage, .graphics, .battery, .cooling, .network, .audio, .bluetooth]) { navRow($0) }
+                    ForEach([Destination.cpu, .memory, .storage, .graphics, .battery, .cooling, .network, .audio, .bluetooth, .usb]) { navRow($0) }
                 }
             }.scrollIndicators(.hidden)
             
@@ -217,6 +219,7 @@ struct ContentView: View {
         case .network: NetworkView()
         case .audio: AudioView()
         case .bluetooth: BluetoothView()
+        case .usb: USBView()
         case .trim: TrimView()
         case .optimize: StartupView()
         case .applications: ApplicationsView()
