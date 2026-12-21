@@ -7,6 +7,7 @@
 ![Swift](https://img.shields.io/badge/Swift-6-orange)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Build Status](https://github.com/iTGower/MacInfo/actions/workflows/build.yml/badge.svg)](https://github.com/iTGower/MacInfo/actions/workflows/build.yml)
+![Downloads](https://img.shields.io/github/downloads/ITGower/MacInfo/total?style=flat&label=Downloads)
 
 **Your Mac. At a glance. All data stays on your Mac.**
 A comprehensive native macOS system telemetry, hardware monitoring, cooling control, local AI diagnostics, and maintenance suite featuring a modern translucent glass interface and customizable menu bar widgets.
