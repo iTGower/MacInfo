@@ -606,7 +606,7 @@ enum ScreenshotVisionTools {
         out.unlockFocus()
         return out
     }
-    static func renderComposite(baseImage: NSImage, referenceWidth: CGFloat = 1400, adjustments: ImageAdjustments = ImageAdjustments(), annotations: [ScreenshotAnnotation], selectedID: UUID? = nil, backdrop: BackdropPreset, padding: CGFloat, cornerRadius: CGFloat, borderWidth: CGFloat, shadowOpacity: Double = 0.35) -> NSImage {
+    static func renderComposite(baseImage: NSImage, referenceWidth: CGFloat = 1400, adjustments: ImageAdjustments = ImageAdjustments(), annotations: [ScreenshotAnnotation], selectedID: UUID? = nil, backdrop: BackdropPreset, padding: CGFloat, cornerRadius: CGFloat, borderWidth: CGFloat, shadowOpacity: Double = 0.35, watermarkText: String = "", watermarkPosition: Int = 0, watermarkOpacity: Double = 0.78) -> NSImage {
         let adjusted = applyAdjustments(to: baseImage, adj: adjustments)
         let srcSize = adjusted.size
         guard srcSize.width > 1, srcSize.height > 1 else { return adjusted }
@@ -639,6 +639,10 @@ enum ScreenshotVisionTools {
                 borderPath.lineWidth = scaledBorder; NSColor.white.withAlphaComponent(0.65).setStroke(); borderPath.stroke()
             }
         }
+        let cleanWM = watermarkText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanWM.isEmpty, watermarkOpacity > 0.02 {
+            drawWatermark(text: cleanWM, position: watermarkPosition, opacity: watermarkOpacity, canvasSize: result.size, scaleFactor: sf)
+        }
         result.unlockFocus()
         return result
     }
@@ -653,7 +657,7 @@ enum ScreenshotVisionTools {
         guard let unitCircle = grad.outputImage?.cropped(to: CGRect(x: 0, y: 0, width: rect.width, height: rect.height)) else { return nil }
         let sx = rect.width / min(rect.width, rect.height)
         let sy = rect.height / min(rect.width, rect.height)
-        return unitCircle
+return unitCircle
             .transformed(by: CGAffineTransform(scaleX: sx, y: sy))
             .cropped(to: CGRect(x: 0, y: 0, width: rect.width, height: rect.height))
             .transformed(by: CGAffineTransform(translationX: rect.minX, y: rect.minY))
@@ -828,6 +832,82 @@ enum ScreenshotVisionTools {
         out.unlockFocus()
         return out
     }
+
+    private static func drawWatermark(text: String, position: Int, opacity: Double, canvasSize: NSSize, scaleFactor sf: CGFloat) {
+        let alpha = CGFloat(max(0.05, min(1.0, opacity)))
+        if position == 2 {
+            // Диагональная защитная сетка по всему снимку
+            let fontSize = max(16, 22 * sf)
+            let font = NSFont.systemFont(ofSize: fontSize, weight: .semibold)
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: font,
+                .foregroundColor: NSColor.white.withAlphaComponent(alpha * 0.38),
+                .strokeColor: NSColor.black.withAlphaComponent(alpha * 0.22),
+                .strokeWidth: -2.0
+            ]
+            let tSize = (text as NSString).size(withAttributes: attrs)
+            let stepX = max(140 * sf, tSize.width + 90 * sf)
+            let stepY = max(110 * sf, tSize.height + 75 * sf)
+
+            NSGraphicsContext.current?.saveGraphicsState()
+            let xform = NSAffineTransform()
+            xform.translateX(by: canvasSize.width * 0.5, yBy: canvasSize.height * 0.5)
+            xform.rotate(byDegrees: 28)
+            xform.translateX(by: -canvasSize.width * 0.5, yBy: -canvasSize.height * 0.5)
+            xform.concat()
+
+            let diag = hypot(canvasSize.width, canvasSize.height)
+            var y = -diag * 0.5
+            while y < canvasSize.height + diag * 0.5 {
+                var x = -diag * 0.5
+                while x < canvasSize.width + diag * 0.5 {
+                    (text as NSString).draw(at: NSPoint(x: x, y: y), withAttributes: attrs)
+                    x += stepX
+                }
+                y += stepY
+            }
+            NSGraphicsContext.current?.restoreGraphicsState()
+            return
+        }
+
+        // Фирменная полупрозрачная капсула в углу (0 = снизу справа, 1 = снизу слева)
+        let fontSize = max(12, 14 * sf)
+        let font = NSFont.systemFont(ofSize: fontSize, weight: .bold)
+        let textAttrs: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: NSColor.white.withAlphaComponent(alpha)
+        ]
+        let tSize = (text as NSString).size(withAttributes: textAttrs)
+        let iconDim = max(14, 16 * sf)
+        let hPad = 11 * sf
+        let vPad = 6 * sf
+        let gap = 6 * sf
+        let pillW = hPad + iconDim + gap + tSize.width + hPad
+        let pillH = max(tSize.height + vPad * 2, iconDim + vPad * 1.6)
+        let margin = max(12, 16 * sf)
+
+        let pillX = (position == 1) ? margin : max(margin, canvasSize.width - pillW - margin)
+        let pillY = margin
+        let pillRect = CGRect(x: pillX, y: pillY, width: pillW, height: pillH)
+
+        let pillPath = NSBezierPath(roundedRect: pillRect, xRadius: pillH * 0.5, yRadius: pillH * 0.5)
+        NSColor.black.withAlphaComponent(0.58 * alpha).setFill()
+        pillPath.fill()
+        NSColor.white.withAlphaComponent(0.22 * alpha).setStroke()
+        pillPath.lineWidth = max(1.0, 1.0 * sf)
+        pillPath.stroke()
+
+        if let sym = NSImage(systemSymbolName: "macwindow.on.rectangle", accessibilityDescription: nil) {
+            let cfg = NSImage.SymbolConfiguration(pointSize: fontSize, weight: .semibold)
+            let tinted = sym.withSymbolConfiguration(cfg) ?? sym
+            let iconRect = CGRect(x: pillX + hPad, y: pillY + (pillH - iconDim) * 0.5, width: iconDim, height: iconDim)
+            tinted.draw(in: iconRect, from: .zero, operation: .sourceOver, fraction: alpha)
+        }
+
+        let textPt = NSPoint(x: pillX + hPad + iconDim + gap, y: pillY + (pillH - tSize.height) * 0.5)
+        (text as NSString).draw(at: textPt, withAttributes: textAttrs)
+    }
+
     private static func drawArrow(from p1: CGPoint, to p2: CGPoint, lineWidth: CGFloat) {
         let p = NSBezierPath(); p.lineWidth = lineWidth; p.lineCapStyle = .round; p.move(to: p1); p.line(to: p2); p.stroke()
         let angle = atan2(p2.y - p1.y, p2.x - p1.x); let headLen = max(14, lineWidth * 4); let spread: CGFloat = .pi / 6

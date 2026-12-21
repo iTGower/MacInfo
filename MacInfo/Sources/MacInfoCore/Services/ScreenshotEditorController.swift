@@ -428,6 +428,10 @@ struct ScreenshotEditorView: View {
     @State private var cornerRadius: CGFloat = 12
     @State private var borderWidth: CGFloat = 1
     @State private var shadowOpacity: Double = 0.35
+    @State private var watermarkEnabled: Bool = false
+    @State private var watermarkText: String = "MacInfo"
+    @State private var watermarkPosition: Int = 0
+    @State private var watermarkOpacity: Double = 0.82
     @State private var adjustments = ImageAdjustments()
     @State private var isDetectingSensitive = false
     @State private var isProcessingVision = false
@@ -470,10 +474,10 @@ struct ScreenshotEditorView: View {
     private var previewImage: NSImage {
         var all = annotations
         if let draft = activeDraft { all.append(draft) }
-        return ScreenshotVisionTools.renderComposite(baseImage: previewBaseImage, referenceWidth: 1400, adjustments: adjustments, annotations: all, selectedID: selectedAnnotationID, backdrop: selectedBackdrop, padding: padding, cornerRadius: cornerRadius, borderWidth: borderWidth, shadowOpacity: shadowOpacity)
+        return ScreenshotVisionTools.renderComposite(baseImage: previewBaseImage, referenceWidth: 1400, adjustments: adjustments, annotations: all, selectedID: selectedAnnotationID, backdrop: selectedBackdrop, padding: padding, cornerRadius: cornerRadius, borderWidth: borderWidth, shadowOpacity: shadowOpacity, watermarkText: watermarkEnabled ? watermarkText : "", watermarkPosition: watermarkPosition, watermarkOpacity: watermarkOpacity)
     }
     private var renderedImage: NSImage {
-        ScreenshotVisionTools.renderComposite(baseImage: workingImage, referenceWidth: 1400, adjustments: adjustments, annotations: annotations, selectedID: nil, backdrop: selectedBackdrop, padding: padding, cornerRadius: cornerRadius, borderWidth: borderWidth, shadowOpacity: shadowOpacity)
+        ScreenshotVisionTools.renderComposite(baseImage: workingImage, referenceWidth: 1400, adjustments: adjustments, annotations: annotations, selectedID: nil, backdrop: selectedBackdrop, padding: padding, cornerRadius: cornerRadius, borderWidth: borderWidth, shadowOpacity: shadowOpacity, watermarkText: watermarkEnabled ? watermarkText : "", watermarkPosition: watermarkPosition, watermarkOpacity: watermarkOpacity)
     }
     private func runScreenshotAgent() {
         let query = agentPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -954,6 +958,28 @@ struct ScreenshotEditorView: View {
                             VStack(alignment: .leading, spacing: 3) { HStack { Text(L("Углы")); Spacer(); Text("\(Int(cornerRadius)) pt").foregroundStyle(.secondary) }.font(.caption); Slider(value: $cornerRadius, in: 0...32) }
                             VStack(alignment: .leading, spacing: 3) { HStack { Text(L("Рамка")); Spacer(); Text("\(Int(borderWidth)) pt").foregroundStyle(.secondary) }.font(.caption); Slider(value: $borderWidth, in: 0...6) }
                             VStack(alignment: .leading, spacing: 3) { HStack { Text(L("Тень")); Spacer(); Text("\(Int(shadowOpacity * 100))%").foregroundStyle(.secondary) }.font(.caption); Slider(value: $shadowOpacity, in: 0...0.8) }
+                            Divider().padding(.vertical, 2)
+                            Toggle(isOn: $watermarkEnabled) {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "macwindow.on.rectangle").font(.caption)
+                                    Text(L("Водяной знак")).font(.caption.weight(.semibold))
+                                }
+                            }.toggleStyle(.switch).controlSize(.small)
+
+                            if watermarkEnabled {
+                                TextField("MacInfo", text: $watermarkText)
+                                    .textFieldStyle(.roundedBorder)
+                                    .font(.caption)
+                                Picker("", selection: $watermarkPosition) {
+                                    Text(L("Справа")).tag(0)
+                                    Text(L("Слева")).tag(1)
+                                    Text(L("Сетка")).tag(2)
+                                }.pickerStyle(.segmented)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack { Text(L("Прозрачность")); Spacer(); Text("\(Int(watermarkOpacity * 100))%").foregroundStyle(.secondary) }.font(.caption)
+                                    Slider(value: $watermarkOpacity, in: 0.2...1.0)
+                                }
+                            }
                         } else {
                             HStack {
                                 Button(L("Автоуровни")) { adjustments = ScreenshotVisionTools.computeAutoLevels(for: workingImage) }.buttonStyle(.borderedProminent).controlSize(.small)

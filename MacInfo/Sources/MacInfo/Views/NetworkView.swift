@@ -56,7 +56,7 @@ struct NetworkView: View {
                 .padding(.top, 4)
                 
                 ForEach(hw.interfaces) { item in
-                    NetworkInterfaceCard(item: item, onDNSChanged: { diag.refreshServiceAndDNS() })
+                    NetworkInterfaceCard(item: item, onMakePrimary: { hw.makePrimary(bsdName: item.bsdName) }, onDNSChanged: { diag.refreshServiceAndDNS() })
                 }
             }
             
@@ -187,115 +187,127 @@ private struct NetworkDiagnosticsCard: View {
 
 private struct NetworkInterfaceCard: View {
     let item: NetworkInterfaceItem
+    var onMakePrimary: (() -> Void)?
     var onDNSChanged: (() -> Void)?
-    
+    @State private var isExpanded: Bool = false
+
+    private var hasRoutedIP: Bool { !item.ipAddress.isEmpty }
+    private var isUSBConnected: Bool { item.ipAddress.isEmpty && item.isLinkActive }
+    private var isActive: Bool { hasRoutedIP || isUSBConnected }
+    private var showsDuplicateBSD: Bool { item.name.contains("(\(item.bsdName))") }
+    private var localizedTypeName: String {
+        let lower = item.name.lowercased()
+        if lower.contains("ipad") { return "iPad USB" }
+        if lower.contains("iphone") { return "iPhone USB" }
+        if lower.contains("thunderbolt") || item.interfaceType == "Bridge" { return "Thunderbolt Bridge" }
+        switch item.interfaceType {
+        case "IEEE80211": return "Wi-Fi"
+        case "Ethernet": return "Ethernet"
+        case "Bluetooth": return "Bluetooth PAN"
+        default: return item.interfaceType
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: item.systemIconName)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(item.isPrimary ? Palette.cyan : .secondary)
-                
-                Text(item.name)
-                    .font(.system(size: 14, weight: .bold))
-                
-                Text("(\(item.bsdName))")
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                
-                if item.isPrimary {
-                    Text(L("Основной"))
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.green)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.green.opacity(0.15)))
-                }
-                
-                Spacer()
-                
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(item.ipAddress.isEmpty ? Color.gray.opacity(0.6) : Color.green)
-                        .frame(width: 8, height: 8)
-                    Text(item.ipAddress.isEmpty ? L("Не подключено") : item.ipAddress)
-                        .font(.system(size: 12, weight: .medium, design: item.ipAddress.isEmpty ? .default : .monospaced))
-                        .foregroundStyle(item.ipAddress.isEmpty ? .secondary : .primary)
-                        .textSelection(.enabled)
-                }
-            }
-            
-            Divider().opacity(0.3)
-            
-            if let controller = item.controller, !controller.isEmpty {
-                let idsSuffix = item.controllerIDs.map { " (\($0))" } ?? ""
-                DetailRow(title: L("Контроллер"), value: "\(controller)\(idsSuffix)")
-            }
-            
-            if let driver = item.driver, !driver.isEmpty {
-                HStack(spacing: 6) {
-                    Text(L("Драйвер"))
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    if let builtIn = item.isBuiltIn {
-                        Text(builtIn ? "Built-in" : "External")
-                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(builtIn ? .green : .orange)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill((builtIn ? Color.green : Color.orange).opacity(0.15)))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(isActive ? Palette.cyan : .secondary)
+                    .frame(width: 20)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 5) {
+                        Text(item.name).font(.system(size: 14, weight: .bold))
+                        if !showsDuplicateBSD {
+                            Text("(\(item.bsdName))").font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+                        }
                     }
-                    Text(driver)
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
-                        .textSelection(.enabled)
+                    HStack(spacing: 5) {
+                        Circle().fill(isActive ? Color.green : Color.gray.opacity(0.6)).frame(width: 7, height: 7)
+                        Text(hasRoutedIP ? L("Подключено") : (isUSBConnected ? L("Подключено по USB") : L("Не подключено"))).font(.system(size: 11)).foregroundStyle(.secondary)
+                        if hasRoutedIP {
+                            Text("· \(item.ipAddress)").font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                        }
+                    }
                 }
+
+                Spacer()
+
+                if item.isPrimary {
+                    Text(L("Основное подключение"))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.green)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Capsule().fill(Color.green.opacity(0.15)))
+                } else if hasRoutedIP {
+                    Button { onMakePrimary?() } label: {
+                        Text(L("Сделать основным")).font(.system(size: 11, weight: .semibold))
+                    }.buttonStyle(.bordered).controlSize(.small)
+                }
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
             }
-            DetailRow(title: L("Скорость канала"), value: item.linkSpeed)
-            if !item.ipAddress.isEmpty {
-                DetailRow(title: L("IPv4-адрес"), value: item.ipAddress)
-                DetailRow(title: L("Маска подсети"), value: item.subnetMask)
-                DetailRow(title: L("Маршрутизатор"), value: item.routerAddress)
-                DetailRow(title: L("DNS-серверы"), value: item.dnsServers)
-            }
-            if item.ipv6Address != "—" {
-                HiddenNetworkValueRow(title: L("IPv6-адрес"), value: item.ipv6Address)
-            }
-            HiddenNetworkValueRow(title: L("MAC-адрес"), value: item.macAddress)
-            if item.interfaceType == "IEEE80211" {
-                if let ssid = item.wifiSSID, !ssid.isEmpty {
-                    DetailRow(title: L("Сеть Wi-Fi"), value: ssid)
-                    WiFiPasswordRow(ssid: ssid)
+            .contentShape(Rectangle())
+            .onTapGesture { withAnimation(.easeInOut(duration: 0.18)) { isExpanded.toggle() } }
+
+            if isExpanded {
+                Divider().opacity(0.3)
+                DetailRow(title: L("Тип"), value: localizedTypeName)
+                DetailRow(title: L("Интерфейс"), value: item.bsdName)
+                if let controller = item.controller, !controller.isEmpty {
+                    let idsSuffix = item.controllerIDs.map { " (\($0))" } ?? ""
+                    DetailRow(title: L("Контроллер"), value: "\(controller)\(idsSuffix)")
                 }
-                if let phy = item.wifiPhyMode, !phy.isEmpty {
-                    DetailRow(title: L("Режим Wi-Fi"), value: phy)
+                if let driver = item.driver, !driver.isEmpty {
+                    HStack(spacing: 6) {
+                        Text(L("Драйвер")).font(.system(size: 12)).foregroundStyle(.secondary)
+                        Spacer()
+                        if let builtIn = item.isBuiltIn {
+                            Text(builtIn ? "Built-in" : "External")
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(builtIn ? .green : .orange)
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(Capsule().fill((builtIn ? Color.green : Color.orange).opacity(0.15)))
+                        }
+                        Text(driver).font(.system(size: 12, weight: .medium, design: .monospaced)).textSelection(.enabled)
+                    }
                 }
-                if let channel = item.wifiChannel, !channel.isEmpty {
-                    DetailRow(title: L("Канал"), value: channel)
+                DetailRow(title: L("Скорость канала"), value: item.linkSpeed)
+                if hasRoutedIP {
+                    if !item.configMethod.isEmpty { DetailRow(title: L("Настройка IPv4"), value: item.configMethod) }
+                    DetailRow(title: L("IPv4-адрес"), value: item.ipAddress)
+                    DetailRow(title: L("Маска подсети"), value: item.subnetMask)
+                    DetailRow(title: L("Маршрутизатор"), value: item.routerAddress)
+                    DetailRow(title: L("DNS-серверы"), value: item.dnsServers)
                 }
-                if let txRate = item.wifiTxRate, !txRate.isEmpty {
-                    DetailRow(title: L("Скорость передачи"), value: txRate)
-                }
-                if let snr = item.wifiSignalNoise, !snr.isEmpty {
-                    DetailRow(title: L("Сигнал / Шум"), value: snr)
-                }
-                if let cc = item.wifiCountryCode, !cc.isEmpty {
-                    DetailRow(title: L("Код страны"), value: cc)
-                }
-                if let airDrop = item.isAirDropSupported {
-                    DetailRow(title: "AirDrop / AWDL", value: airDrop ? L("Поддерживается") : L("Не поддерживается"))
+                if item.ipv6Address != "—" { HiddenNetworkValueRow(title: L("IPv6-адрес"), value: item.ipv6Address) }
+                HiddenNetworkValueRow(title: L("MAC-адрес"), value: item.macAddress)
+                if item.interfaceType == "IEEE80211" {
+                    if let ssid = item.wifiSSID, !ssid.isEmpty {
+                        DetailRow(title: L("Сеть Wi-Fi"), value: ssid)
+                        WiFiPasswordRow(ssid: ssid)
+                    }
+                    if let phy = item.wifiPhyMode, !phy.isEmpty { DetailRow(title: L("Режим Wi-Fi"), value: phy) }
+                    if let channel = item.wifiChannel, !channel.isEmpty { DetailRow(title: L("Канал"), value: channel) }
+                    if let txRate = item.wifiTxRate, !txRate.isEmpty { DetailRow(title: L("Скорость передачи"), value: txRate) }
+                    if let snr = item.wifiSignalNoise, !snr.isEmpty { DetailRow(title: L("Сигнал / Шум"), value: snr) }
+                    if let cc = item.wifiCountryCode, !cc.isEmpty { DetailRow(title: L("Код страны"), value: cc) }
+                    if let airDrop = item.isAirDropSupported {
+                        DetailRow(title: "AirDrop / AWDL", value: airDrop ? L("Поддерживается") : L("Не поддерживается"))
+                    }
                 }
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color(NSColor.controlBackgroundColor).opacity(0.45))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.primary.opacity(0.07), lineWidth: 1)
-        )
+        .padding(14)
+        .opacity(isActive || isExpanded ? 1.0 : 0.62)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(NSColor.controlBackgroundColor).opacity(0.45)))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.primary.opacity(0.07), lineWidth: 1))
+        .onAppear { isExpanded = isActive }
+        .onChange(of: isActive) { _, active in isExpanded = active }
     }
 }
 private struct WiFiPasswordRow: View {

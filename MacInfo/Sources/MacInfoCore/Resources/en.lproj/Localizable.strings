@@ -1144,3 +1144,17 @@
 "Перетащите 4 угла" = "Drag 4 corners";
 "Выровнять" = "Straighten";
 "Автоуровни" = "Auto Levels";
+
+// MARK: - Network View Enhancements
+"Основное подключение" = "Primary connection";
+"Сделать основным" = "Make Primary";
+"Настройка IPv4" = "Configure IPv4";
+
+// MARK: - Watermark Tool
+"Водяной знак" = "Watermark";
+"Справа" = "Right";
+"Слева" = "Left";
+"Сетка" = "Grid";
+"Прозрачность" = "Opacity";
+
+"Подключено по USB" = "Connected via USB";

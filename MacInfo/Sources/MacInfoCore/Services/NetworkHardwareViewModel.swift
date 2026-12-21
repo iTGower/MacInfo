@@ -32,6 +32,9 @@ struct NetworkInterfaceItem: Identifiable {
     let linkSpeed: String
     let isPrimary: Bool
     var interfaceType: String
+    var configMethod: String = ""
+    var serviceOrder: Int = Int.max
+    var isLinkActive: Bool = false
     
     // Hardware data (Ethernet / Wi-Fi / IOKit)
     var controller: String? = nil
@@ -50,8 +53,14 @@ struct NetworkInterfaceItem: Identifiable {
     
     var systemIconName: String {
         let lowercasedName = name.lowercased()
-        if lowercasedName.contains("thunderbolt") {
-            return "bolt.fill"
+        if lowercasedName.contains("ipad") {
+            return "ipad"
+        }
+        if lowercasedName.contains("iphone") {
+            return "iphone"
+        }
+        if lowercasedName.contains("thunderbolt") || interfaceType == "Bridge" {
+            return "bolt.horizontal"
         }
         switch interfaceType {
         case "IEEE80211":
@@ -104,6 +113,21 @@ final class NetworkHardwareViewModel: ObservableObject {
             self.interfaces = collectedItems
         }
     }
+    func makePrimary(bsdName: String) {
+        Task.detached(priority: .userInitiated) {
+            let spServices = Self.jsonArray(Self.run("system_profiler SPNetworkDataType -json 2>/dev/null"), key: "SPNetworkDataType")
+            guard let targetName = spServices.first(where: { ($0["interface"] as? String) == bsdName })?["_name"] as? String, !targetName.isEmpty else { return }
+            let rawList = Self.run("networksetup -listallnetworkservices 2>/dev/null")
+            var services = rawList.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty && !$0.hasPrefix("An asterisk") && !$0.hasPrefix("*") }
+            guard let idx = services.firstIndex(of: targetName) else { return }
+            services.remove(at: idx); services.insert(targetName, at: 0)
+            let quoted = services.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\\\"") + "\"" }.joined(separator: " ")
+            _ = Self.run("networksetup -ordernetworkservices \(quoted) 2>/dev/null")
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            await MainActor.run { self.reloadNetworkInterfaces() }
+        }
+    }
+
     // MARK: - Background Data Collection
     
     nonisolated private static func fetchAllInterfacesData() -> [NetworkInterfaceItem] {
@@ -115,6 +139,7 @@ final class NetworkHardwareViewModel: ObservableObject {
         let globalDNS = getGlobalDNSServers()
         let hasAWDL = checkAWDLInterfaceExists()
         
+        let spNetworkServices = jsonArray(run("system_profiler SPNetworkDataType -json 2>/dev/null"), key: "SPNetworkDataType")
         let ethernetControllers = jsonArray(run("system_profiler SPEthernetDataType -json 2>/dev/null"), key: "SPEthernetDataType")
         let airportRoot = jsonArray(run("system_profiler SPAirPortDataType -json 2>/dev/null"), key: "SPAirPortDataType")
         let airportInterfaces = airportRoot.flatMap { $0["spairport_airport_interfaces"] as? [[String: Any]] ?? [] }
@@ -127,9 +152,11 @@ final class NetworkHardwareViewModel: ObservableObject {
                 continue
             }
             
-            let (ipv4, ipv6) = getIPAddresses(for: bsdName)
-            let ipAddress = ipv4 ?? ""
-            let hasConnection = ipv4 != nil
+            let (rawIPv4, ipv6) = getIPAddresses(for: bsdName)
+            let validIPv4 = (rawIPv4 != nil && !rawIPv4!.hasPrefix("169.254.")) ? rawIPv4 : nil
+            let ipAddress = validIPv4 ?? ""
+            let hasConnection = validIPv4 != nil
+            let spMatch = spNetworkServices.first(where: { ($0["interface"] as? String) == bsdName })
             let isPrimary = (bsdName == primaryInterfaceBSD)
             
             let subnetMask = hasConnection ? (getSubnetMask(for: bsdName) ?? "—") : "—"
@@ -144,10 +171,14 @@ final class NetworkHardwareViewModel: ObservableObject {
                 macAddress = scMac
             } else if !ifconfigDetails.mac.isEmpty && ifconfigDetails.mac != "02:00:00:00:00:00" {
                 macAddress = ifconfigDetails.mac
+            } else if let ethDict = spMatch?["Ethernet"] as? [String: Any], let hwMac = ethDict["MAC Address"] as? String, !hwMac.isEmpty, hwMac != "02:00:00:00:00:00" {
+                macAddress = hwMac
             } else {
                 macAddress = "—"
             }
             let linkSpeed = ifconfigDetails.media.isEmpty ? "—" : ifconfigDetails.media
+            let cfgMethod = (spMatch?["IPv4"] as? [String: Any])?["ConfigMethod"] as? String ?? ""
+            let svcOrder = spMatch?["spnetwork_service_order"] as? Int ?? Int.max
             
             var item = NetworkInterfaceItem(
                 name: localizedName,
@@ -161,12 +192,16 @@ final class NetworkHardwareViewModel: ObservableObject {
                 macAddress: macAddress,
                 linkSpeed: linkSpeed,
                 isPrimary: isPrimary,
-                interfaceType: rawInterfaceType
+                interfaceType: rawInterfaceType,
+                configMethod: cfgMethod,
+                serviceOrder: svcOrder,
+                isLinkActive: ifconfigDetails.isActive || localizedName.lowercased().contains("iphone") || localizedName.lowercased().contains("ipad")
             )
             
             // Читаем данные из IORegistry (контроллер, драйвер, ID, built-in)
             if let registry = registryController(bsdName: bsdName) {
                 item.driver = registry.driver
+                if registry.driver == "AppleUSBEthernetHost" { item.isLinkActive = true }
                 item.controller = registry.model.isEmpty ? nil : registry.model
                 item.controllerIDs = registry.ids.isEmpty ? nil : registry.ids
                 item.isBuiltIn = registry.isBuiltIn
@@ -223,6 +258,21 @@ final class NetworkHardwareViewModel: ObservableObject {
                 
                 // Fallback via CoreWLAN (if system_profiler has hidden some fields)
                 if let cwIface = CWWiFiClient.shared().interface(withName: bsdName) {
+                    if item.wifiSSID == nil, let ssid = cwIface.ssid(), !ssid.isEmpty { item.wifiSSID = ssid }
+                    if item.wifiPhyMode == nil {
+                        let phyMap: [Int: String] = [1: "802.11a", 2: "802.11b", 3: "802.11g", 4: "802.11n", 5: "802.11ac", 6: "802.11ax", 7: "802.11be"]
+                        item.wifiPhyMode = phyMap[cwIface.activePHYMode().rawValue]
+                    }
+                    if item.wifiChannel == nil, let wlan = cwIface.wlanChannel(), wlan.channelNumber > 0 {
+                        let bandMap: [Int: String] = [1: "2GHz", 2: "5GHz", 3: "6GHz"]
+                        let widthMap: [Int: String] = [1: "20MHz", 2: "40MHz", 3: "80MHz", 4: "160MHz", 5: "320MHz"]
+                        let extra = [bandMap[wlan.channelBand.rawValue], widthMap[wlan.channelWidth.rawValue]].compactMap { $0 }
+                        item.wifiChannel = extra.isEmpty ? "\(wlan.channelNumber)" : "\(wlan.channelNumber) (\(extra.joined(separator: ", ")))"
+                    }
+                    if item.wifiTxRate == nil {
+                        let rate = cwIface.transmitRate()
+                        if rate > 0 { item.wifiTxRate = "\(Int(rate.rounded())) Mbps" }
+                    }
                     if item.wifiCountryCode == nil, let cc = cwIface.countryCode(), !cc.isEmpty {
                         item.wifiCountryCode = cc
                     }
@@ -239,7 +289,153 @@ final class NetworkHardwareViewModel: ObservableObject {
             items.append(item)
         }
         
-        return items.sorted { $0.isPrimary && !$1.isPrimary }
+        // Проверяем активные en* USB-устройства в ядре (например, iPad Pro en10), которых нет в SCNetworkInterfaceCopyAll
+        let knownBSDs = Set(items.map(\.bsdName))
+        for n in 0...24 {
+            let candidateBSD = "en\(n)"
+            guard !knownBSDs.contains(candidateBSD),
+                  let reg = registryController(bsdName: candidateBSD) else { continue }
+            let mLower = reg.model.lowercased()
+            let dLower = reg.driver.lowercased()
+            guard dLower.contains("appleusbethernet") || mLower.contains("ipad") || mLower.contains("iphone") else { continue }
+            let ifc = parseIfconfig(for: candidateBSD)
+            let (rawIP4, ip6) = getIPAddresses(for: candidateBSD)
+            let validIP4 = (rawIP4 != nil && !rawIP4!.hasPrefix("169.254.")) ? rawIP4 : nil
+            let devTitle = mLower.contains("ipad") ? "iPad USB" : (mLower.contains("iphone") ? "iPhone USB" : (reg.model.isEmpty ? "USB Ethernet" : reg.model))
+            var usbItem = NetworkInterfaceItem(
+                name: devTitle,
+                localizedName: devTitle,
+                bsdName: candidateBSD,
+                ipAddress: validIP4 ?? "",
+                ipv6Address: ip6 ?? "—",
+                subnetMask: validIP4 != nil ? (getSubnetMask(for: candidateBSD) ?? "—") : "—",
+                routerAddress: validIP4 != nil ? (getRouterAddress(for: candidateBSD) ?? "—") : "—",
+                dnsServers: "—",
+                macAddress: ifc.mac.isEmpty ? "—" : ifc.mac,
+                linkSpeed: ifc.media.isEmpty ? "—" : ifc.media,
+                isPrimary: false,
+                interfaceType: "Ethernet",
+                configMethod: "DHCP",
+                serviceOrder: 900 + n,
+                isLinkActive: true
+            )
+            usbItem.driver = reg.driver
+            usbItem.controller = reg.model.isEmpty ? nil : reg.model
+            usbItem.controllerIDs = reg.ids.isEmpty ? nil : reg.ids
+            usbItem.isBuiltIn = reg.isBuiltIn
+            items.append(usbItem)
+        }
+
+        // Проверяем подключённые по USB устройства Apple (iPad / iPhone через USB-C / NCM, например en10)
+        let spUSB = jsonArray(run("system_profiler SPUSBDataType -json 2>/dev/null"), key: "SPUSBDataType")
+        func collectAppleUSBDevices(_ nodes: [[String: Any]]) -> [[String: Any]] {
+            var found: [[String: Any]] = []
+            for node in nodes {
+                let name = (node["_name"] as? String ?? "").lowercased()
+                let vendor = (node["vendor_id"] as? String ?? "").lowercased()
+                if vendor.contains("05ac") && (name.contains("ipad") || name.contains("iphone")) {
+                    found.append(node)
+                }
+                if let sub = node["_items"] as? [[String: Any]] {
+                    found.append(contentsOf: collectAppleUSBDevices(sub))
+                }
+            }
+            return found
+        }
+        let appleUSBDevs = collectAppleUSBDevices(spUSB)
+        for dev in appleUSBDevs {
+            let rawName = dev["_name"] as? String ?? "iPad"
+            let isIPad = rawName.lowercased().contains("ipad")
+            let alreadyListed = items.contains {
+                isIPad ? $0.name.lowercased().contains("ipad") : ($0.name.lowercased().contains("iphone") && $0.isLinkActive)
+            }
+            if alreadyListed { continue }
+
+            // Ищем активный неиспользуемый en* порт (например, en10 для USB-C NCM iPad Pro)
+            let usedBSDs = Set(items.map(\.bsdName))
+            var matchedBSD = "usb"
+            var matchedMac = "—"
+            var matchedMedia = dev["device_speed"] as? String ?? "USB"
+            for n in 8...24 {
+                let cand = "en\(n)"
+                if !usedBSDs.contains(cand) {
+                    let ifc = parseIfconfig(for: cand)
+                    if ifc.isActive || !ifc.media.isEmpty {
+                        matchedBSD = cand
+                        if !ifc.mac.isEmpty { matchedMac = ifc.mac }
+                        if !ifc.media.isEmpty && ifc.media != "autoselect" { matchedMedia = ifc.media }
+                        break
+                    }
+                }
+            }
+
+            let title = isIPad ? "iPad USB" : "iPhone USB"
+            var devItem = NetworkInterfaceItem(
+                name: title,
+                localizedName: title,
+                bsdName: matchedBSD,
+                ipAddress: "",
+                ipv6Address: "—",
+                subnetMask: "—",
+                routerAddress: "—",
+                dnsServers: "—",
+                macAddress: matchedMac,
+                linkSpeed: matchedMedia,
+                isPrimary: false,
+                interfaceType: "Ethernet",
+                configMethod: "DHCP",
+                serviceOrder: 850,
+                isLinkActive: true
+            )
+            devItem.controller = rawName
+            devItem.driver = "AppleUSBDeviceNCM"
+            devItem.isBuiltIn = false
+            items.append(devItem)
+        }
+
+        // Добавляем службы из SPNetworkDataType (например, iPhone USB), которые отсутствуют в SCNetworkInterfaceCopyAll при отключённом кабеле
+        let existingBSDs = Set(items.map(\.bsdName))
+        for svc in spNetworkServices {
+            let bsd = svc["interface"] as? String ?? ""
+            let svcName = svc["_name"] as? String ?? ""
+            guard !bsd.isEmpty, !svcName.isEmpty, !existingBSDs.contains(bsd) else { continue }
+            let rawType = svc["type"] as? String ?? "Ethernet"
+            let mappedType: String = {
+                let lower = (svcName + " " + rawType).lowercased()
+                if lower.contains("wi-fi") || lower.contains("airport") { return "IEEE80211" }
+                if lower.contains("bluetooth") { return "Bluetooth" }
+                if lower.contains("thunderbolt") || lower.contains("bridge") { return "Bridge" }
+                return "Ethernet"
+            }()
+            let order = svc["spnetwork_service_order"] as? Int ?? Int.max
+            let ethDict = svc["Ethernet"] as? [String: Any]
+            let hwMac = (ethDict?["MAC Address"] as? String).flatMap { ($0.isEmpty || $0 == "02:00:00:00:00:00") ? nil : $0 } ?? "—"
+            let inactiveItem = NetworkInterfaceItem(
+                name: svcName,
+                localizedName: svcName,
+                bsdName: bsd,
+                ipAddress: "",
+                ipv6Address: "—",
+                subnetMask: "—",
+                routerAddress: "—",
+                dnsServers: "—",
+                macAddress: hwMac,
+                linkSpeed: "—",
+                isPrimary: false,
+                interfaceType: mappedType,
+                configMethod: "",
+                serviceOrder: order
+            )
+            items.append(inactiveItem)
+        }
+
+        return items.sorted { lhs, rhs in
+            if lhs.isPrimary != rhs.isPrimary { return lhs.isPrimary }
+            let lhsActive = (!lhs.ipAddress.isEmpty || lhs.isLinkActive), rhsActive = (!rhs.ipAddress.isEmpty || rhs.isLinkActive)
+            if lhsActive != rhsActive { return lhsActive }
+            if lhs.serviceOrder != rhs.serviceOrder { return lhs.serviceOrder < rhs.serviceOrder }
+            return lhs.bsdName.compare(rhs.bsdName, options: .numeric) == .orderedAscending
+        }
     }
     
     // MARK: - Network Monitoring
@@ -337,16 +533,18 @@ final class NetworkHardwareViewModel: ObservableObject {
         return false
     }
     
-    nonisolated private static func parseIfconfig(for bsdName: String) -> (mac: String, media: String) {
+    nonisolated private static func parseIfconfig(for bsdName: String) -> (mac: String, media: String, isActive: Bool) {
         let output = run("ifconfig \(bsdName) 2>/dev/null")
         var mac = ""
         var media = ""
+        var isActiveStatus = false
         
         for line in output.components(separatedBy: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if trimmed.hasPrefix("ether ") {
                 mac = String(trimmed.dropFirst(6)).trimmingCharacters(in: .whitespaces)
-            } else if trimmed.hasPrefix("media:") {
+            } else if trimmed == "status: active" { isActiveStatus = true }
+            if trimmed.hasPrefix("media:") {
                 let rawMedia = String(trimmed.dropFirst(6)).trimmingCharacters(in: .whitespaces)
                 if let open = rawMedia.firstIndex(of: "("),
                    let close = rawMedia.lastIndex(of: ")"),
@@ -357,7 +555,7 @@ final class NetworkHardwareViewModel: ObservableObject {
                 }
             }
         }
-        return (mac, media)
+        return (mac, media, isActiveStatus)
     }
     
     nonisolated private static func registryController(bsdName: String) -> (driver: String, model: String, ids: String, isBuiltIn: Bool?)? {
