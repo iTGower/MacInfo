@@ -4,11 +4,12 @@ import Vision
 import CoreImage
 import CoreImage.CIFilterBuiltins
 enum AnnotationTool: String, CaseIterable, Identifiable {
-    case move, rectangle, ellipse, arrow, line, pen, text, counter, redact
+    case move, crop, rectangle, ellipse, arrow, line, pen, text, counter, redact
     var id: Self { self }
     var symbol: String {
         switch self {
         case .move: return "cursorarrow"
+        case .crop: return "crop"
         case .rectangle: return "rectangle"
         case .ellipse: return "circle"
         case .arrow: return "arrow.up.right"
@@ -21,7 +22,7 @@ enum AnnotationTool: String, CaseIterable, Identifiable {
     }
 }
 enum RedactStyle: String, CaseIterable, Identifiable {
-    case blur, pixelate, solid
+    case blur, pixelate, solid, heal
     var id: Self { self }
 }
 enum PhotoFilterPreset: String, CaseIterable, Identifiable {
@@ -64,6 +65,8 @@ struct ScreenshotAnnotation: Identifiable {
     var counterValue: Int = 1
     var redactStyle: RedactStyle = .blur
     var isCircular: Bool = false
+    var isDraftPreview: Bool = false
+    var isFreehandBrush: Bool = false
 }
 struct BackdropPreset: Identifiable, Equatable {
     let id: String
@@ -359,6 +362,213 @@ enum ScreenshotVisionTools {
         return sharedCIContext.createCGImage(ci, from: CGRect(x: 0, y: 0, width: w, height: h))
     }
 
+    static func autoCropWindow(from image: NSImage) async -> NSImage? {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        return await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let w = cg.width
+                let h = cg.height
+                let totalArea = CGFloat(w * h)
+
+                // 1. Обрезка прозрачных полей (после "Убрать фон" или нативного скриншота окна с тенью)
+                if let alphaRect = nonTransparentBounds(in: cg, alphaThreshold: 20) {
+                    let area = alphaRect.width * alphaRect.height
+                    if area >= totalArea * 0.05 && area < totalArea * 0.94,
+                       let cut = cg.cropping(to: alphaRect) {
+                        cont.resume(returning: NSImage(cgImage: cut, size: NSSize(width: cut.width, height: cut.height)))
+                        return
+                    }
+                    // Если непрозрачная карточка уже занимает >= 94% кадра — обрезать больше нечего
+                    if area >= totalArea * 0.94 && (alphaRect.minX > 0 || alphaRect.minY > 0 || alphaRect.maxX < CGFloat(w) || alphaRect.maxY < CGFloat(h)) {
+                        cont.resume(returning: nil)
+                        return
+                    }
+                }
+
+                // 2. Поиск главного объекта переднего плана (окна) через Vision (macOS 14+)
+                if #available(macOS 14.0, *) {
+                    let handler = VNImageRequestHandler(cgImage: cg, options: [:])
+                    let fgReq = VNGenerateForegroundInstanceMaskRequest()
+                    if (try? handler.perform([fgReq])) != nil,
+                       let inst = fgReq.results?.first,
+                       !inst.allInstances.isEmpty {
+                        var bestRect: CGRect?
+                        var bestArea: CGFloat = 0
+                        for idx in inst.allInstances {
+                            if let buf = try? inst.generateScaledMaskForImage(forInstances: IndexSet(integer: idx), from: handler) {
+                                let ci = CIImage(cvPixelBuffer: buf)
+                                if let mCG = sharedCIContext.createCGImage(ci, from: ci.extent),
+                                   let b = grayscaleForegroundBounds(in: mCG, threshold: 128) {
+                                    let area = b.width * b.height
+                                    if area > bestArea {
+                                        bestArea = area
+                                        bestRect = b
+                                    }
+                                }
+                            }
+                        }
+                        if let r = bestRect, bestArea >= totalArea * 0.12, bestArea <= totalArea * 0.94,
+                           let cut = cg.cropping(to: r) {
+                            cont.resume(returning: NSImage(cgImage: cut, size: NSSize(width: cut.width, height: cut.height)))
+                            return
+                        }
+                    }
+                }
+
+                // 3. Запасной вариант через поиск прямоугольника
+                let req = VNDetectRectanglesRequest()
+                req.minimumAspectRatio = 0.25
+                req.maximumAspectRatio = 4.5
+                req.minimumSize = 0.22
+                req.minimumConfidence = 0.55
+                let handler = VNImageRequestHandler(cgImage: cg, options: [:])
+                try? handler.perform([req])
+                let candidates = (req.results ?? []).filter {
+                    let area = $0.boundingBox.width * $0.boundingBox.height
+                    return area >= 0.20 && area <= 0.94
+                }
+                if let best = candidates.max(by: { ($0.boundingBox.width * $0.boundingBox.height) < ($1.boundingBox.width * $1.boundingBox.height) }) {
+                    let b = best.boundingBox
+                    let cropRect = CGRect(
+                        x: max(0, b.minX * CGFloat(w)),
+                        y: max(0, (1.0 - b.maxY) * CGFloat(h)),
+                        width: min(CGFloat(w), b.width * CGFloat(w)),
+                        height: min(CGFloat(h), b.height * CGFloat(h))
+                    ).integral
+                    if let cut = cg.cropping(to: cropRect) {
+                        cont.resume(returning: NSImage(cgImage: cut, size: NSSize(width: cut.width, height: cut.height)))
+                        return
+                    }
+                }
+                cont.resume(returning: nil)
+            }
+        }
+    }
+
+    private static func nonTransparentBounds(in cg: CGImage, alphaThreshold: UInt8) -> CGRect? {
+        let w = cg.width, h = cg.height
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &rgba, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var minX = w, minY = h, maxX = 0, maxY = 0
+        for y in 0..<h {
+            for x in 0..<w {
+                if rgba[(y * w + x) * 4 + 3] > alphaThreshold {
+                    if x < minX { minX = x }; if x > maxX { maxX = x }
+                    if y < minY { minY = y }; if y > maxY { maxY = y }
+                }
+            }
+        }
+        guard maxX > minX, maxY > minY else { return nil }
+        return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+    }
+
+    private static func grayscaleForegroundBounds(in maskCG: CGImage, threshold: UInt8) -> CGRect? {
+        let w = maskCG.width, h = maskCG.height
+        var buf = [UInt8](repeating: 0, count: w * h)
+        guard let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) else { return nil }
+        ctx.draw(maskCG, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var minX = w, minY = h, maxX = 0, maxY = 0
+        for y in 0..<h {
+            for x in 0..<w {
+                if buf[y * w + x] > threshold {
+                    if x < minX { minX = x }; if x > maxX { maxX = x }
+                    if y < minY { minY = y }; if y > maxY { maxY = y }
+                }
+            }
+        }
+        guard maxX > minX, maxY > minY else { return nil }
+        return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+    }
+
+
+    /// Перспективное выравнивание четырёхугольника (topLeft, topRight, bottomRight, bottomLeft в нормализованных координатах 0...1 top-left)
+    /// Адаптировано по алгоритму PerspectiveCrop из Compositor (MIT License).
+    static func perspectiveCrop(from image: NSImage, normalizedCorners corners: [CGPoint]) -> NSImage? {
+        guard corners.count == 4,
+              let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let w = CGFloat(cg.width)
+        let h = CGFloat(cg.height)
+
+        // Переводим в пиксели CoreImage (origin снизу слева)
+        let tl = CGPoint(x: corners[0].x * w, y: (1.0 - corners[0].y) * h)
+        let tr = CGPoint(x: corners[1].x * w, y: (1.0 - corners[1].y) * h)
+        let br = CGPoint(x: corners[2].x * w, y: (1.0 - corners[2].y) * h)
+        let bl = CGPoint(x: corners[3].x * w, y: (1.0 - corners[3].y) * h)
+
+        let outW = ((hypot(tr.x - tl.x, tr.y - tl.y) + hypot(br.x - bl.x, br.y - bl.y)) * 0.5).rounded()
+        let outH = ((hypot(bl.x - tl.x, bl.y - tl.y) + hypot(br.x - tr.x, br.y - tr.y)) * 0.5).rounded()
+        guard outW >= 16, outH >= 16 else { return nil }
+
+        let ciInput = CIImage(cgImage: cg)
+        guard let filter = CIFilter(name: "CIPerspectiveCorrection") else { return nil }
+        filter.setValue(ciInput, forKey: kCIInputImageKey)
+        filter.setValue(CIVector(cgPoint: tl), forKey: "inputTopLeft")
+        filter.setValue(CIVector(cgPoint: tr), forKey: "inputTopRight")
+        filter.setValue(CIVector(cgPoint: br), forKey: "inputBottomRight")
+        filter.setValue(CIVector(cgPoint: bl), forKey: "inputBottomLeft")
+
+        guard let corrected = filter.outputImage else { return nil }
+        let scaleX = outW / max(1, corrected.extent.width)
+        let scaleY = outH / max(1, corrected.extent.height)
+        let normalized = corrected
+            .transformed(by: CGAffineTransform(translationX: -corrected.extent.minX, y: -corrected.extent.minY))
+            .transformed(by: CGAffineTransform(scaleX: scaleX, y: scaleY))
+
+        let targetRect = CGRect(x: 0, y: 0, width: outW, height: outH)
+        guard let outCG = sharedCIContext.createCGImage(normalized, from: targetRect) else { return nil }
+        return NSImage(cgImage: outCG, size: NSSize(width: outCG.width, height: outCG.height))
+    }
+
+    /// Гистограммные автоуровни по перцентилям 0.1%..99.9% (адаптировано из LevelsAutomatic в Compositor, MIT).
+    static func computeAutoLevels(for image: NSImage) -> ImageAdjustments {
+        var adj = ImageAdjustments()
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+            adj.contrast = 1.08; adj.saturation = 1.10
+            return adj
+        }
+        let sampleW = min(256, cg.width)
+        let sampleH = min(256, cg.height)
+        var rgba = [UInt8](repeating: 0, count: sampleW * sampleH * 4)
+        guard let ctx = CGContext(data: &rgba, width: sampleW, height: sampleH, bitsPerComponent: 8, bytesPerRow: sampleW * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            return adj
+        }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: sampleW, height: sampleH))
+
+        var hist = [Int](repeating: 0, count: 256)
+        var sumR = 0.0, sumG = 0.0, sumB = 0.0
+        var count = 0
+        for i in stride(from: 0, to: rgba.count, by: 4) {
+            if rgba[i + 3] < 32 { continue }
+            let r = Double(rgba[i]), g = Double(rgba[i + 1]), b = Double(rgba[i + 2])
+            let lum = Int((0.299 * r + 0.587 * g + 0.114 * b).rounded())
+            hist[max(0, min(255, lum))] += 1
+            sumR += r; sumG += g; sumB += b
+            count += 1
+        }
+        guard count > 0 else { return adj }
+
+        let cut = max(1, Int(Double(count) * 0.002))
+        var acc = 0, low = 0, high = 255
+        for i in 0..<256 { acc += hist[i]; if acc >= cut { low = i; break } }
+        acc = 0
+        for i in (0..<256).reversed() { acc += hist[i]; if acc >= cut { high = i; break } }
+
+        let span = max(24.0, Double(high - low))
+        let mid = Double(low + high) * 0.5
+        adj.contrast = min(1.38, max(0.95, 235.0 / span))
+        adj.brightness = min(0.18, max(-0.18, (127.5 - mid) / 510.0))
+        adj.saturation = 1.08
+
+        // Баланс белого по соотношению синего и красного каналов
+        let avgR = sumR / Double(count), avgB = sumB / Double(count)
+        if avgR > 10 && avgB > 10 {
+            let ratio = avgB / avgR
+            adj.temperature = min(8200, max(4800, 6500.0 + (ratio - 1.0) * 1800.0))
+        }
+        return adj
+    }
+
     static func removeBackground(from image: NSImage) async -> NSImage? {
         guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
         return await withCheckedContinuation { cont in
@@ -379,41 +589,6 @@ enum ScreenshotVisionTools {
                     } catch {}
                 }
                 cont.resume(returning: nil)
-            }
-        }
-    }
-
-    static func autoCropWindow(from image: NSImage) async -> NSImage? {
-        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
-        return await withCheckedContinuation { cont in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let req = VNDetectRectanglesRequest()
-                req.minimumAspectRatio = 0.25
-                req.maximumAspectRatio = 4.0
-                req.minimumSize = 0.25
-                req.maximumObservations = 5
-                let handler = VNImageRequestHandler(cgImage: cg, options: [:])
-                try? handler.perform([req])
-
-                let candidates = (req.results ?? []).filter { $0.boundingBox.width * $0.boundingBox.height < 0.94 }
-                guard let best = candidates.max(by: { ($0.boundingBox.width * $0.boundingBox.height) < ($1.boundingBox.width * $1.boundingBox.height) }) else {
-                    cont.resume(returning: nil)
-                    return
-                }
-                let b = best.boundingBox
-                let w = CGFloat(cg.width)
-                let h = CGFloat(cg.height)
-                let cropRect = CGRect(
-                    x: max(0, b.minX * w - 4),
-                    y: max(0, (1.0 - b.maxY) * h - 4),
-                    width: min(w, b.width * w + 8),
-                    height: min(h, b.height * h + 8)
-                )
-                if let cropped = cg.cropping(to: cropRect) {
-                    cont.resume(returning: NSImage(cgImage: cropped, size: NSSize(width: cropped.width, height: cropped.height)))
-                } else {
-                    cont.resume(returning: nil)
-                }
             }
         }
     }
@@ -495,6 +670,28 @@ enum ScreenshotVisionTools {
                 let normRect = CGRect(x: min(item.start.x, item.end.x), y: min(item.start.y, item.end.y), width: abs(item.end.x - item.start.x), height: abs(item.end.y - item.start.y))
                 guard normRect.width > 0.002, normRect.height > 0.002 else { continue }
                 let pxRect = CGRect(x: normRect.minX * ciBase.extent.width, y: (1.0 - normRect.maxY) * ciBase.extent.height, width: normRect.width * ciBase.extent.width, height: normRect.height * ciBase.extent.height).intersection(ciBase.extent)
+                if item.isDraftPreview { continue }
+                if item.redactStyle == .heal {
+                    let topLeftRect = CGRect(
+                        x: min(item.start.x, item.end.x) * ciBase.extent.width,
+                        y: min(item.start.y, item.end.y) * ciBase.extent.height,
+                        width: abs(item.end.x - item.start.x) * ciBase.extent.width,
+                        height: abs(item.end.y - item.start.y) * ciBase.extent.height
+                    )
+                    let scaleFactor = ciBase.extent.width / max(1, image.size.width)
+                    if let curCG = sharedCIContext.createCGImage(composited, from: ciBase.extent),
+                       let healedCG = SpotHealingService.heal(
+                        cgImage: curCG,
+                        in: topLeftRect,
+                        isCircular: item.isCircular,
+                        brushPoints: item.isFreehandBrush ? item.points : [],
+                        brushDiameter: item.lineWidth * scaleFactor,
+                        cacheKey: "\(item.id.uuidString)_\(Int(ciBase.extent.width))_\(Int(item.start.x*1000))_\(Int(item.end.x*1000))"
+                       ) {
+                        composited = CIImage(cgImage: healedCG)
+                    }
+                    continue
+                }
                 var filteredPatch: CIImage?
                 if item.redactStyle == .blur {
                     let blur = CIFilter.gaussianBlur(); blur.inputImage = ciBase.clampedToExtent(); blur.radius = 14
@@ -528,8 +725,35 @@ enum ScreenshotVisionTools {
             let rect = CGRect(x: min(p1.x, p2.x), y: min(p1.y, p2.y), width: abs(p2.x - p1.x), height: abs(p2.y - p1.y))
             item.color.setStroke(); item.color.setFill()
             switch item.tool {
-            case .move: break
-            case .redact: if item.redactStyle == .solid { NSColor.black.setFill(); (item.isCircular ? NSBezierPath(ovalIn: rect) : NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)).fill() }
+            case .move, .crop: break
+            case .redact:
+                    if item.isDraftPreview {
+                        if item.isFreehandBrush, !item.points.isEmpty {
+                            let bp = NSBezierPath()
+                            bp.lineCapStyle = .round
+                            bp.lineJoinStyle = .round
+                            bp.lineWidth = max(6, item.lineWidth)
+                            for (i, pt) in item.points.enumerated() {
+                                let p = NSPoint(x: pt.x * size.width, y: (1.0 - pt.y) * size.height)
+                                if i == 0 { bp.move(to: p) } else { bp.line(to: p) }
+                            }
+                            if item.points.count == 1 {
+                                let p = NSPoint(x: item.points[0].x * size.width, y: (1.0 - item.points[0].y) * size.height)
+                                bp.line(to: NSPoint(x: p.x + 0.5, y: p.y))
+                            }
+                            NSColor.systemBlue.withAlphaComponent(0.38).setStroke()
+                            bp.stroke()
+                        } else {
+                            let path = item.isCircular ? NSBezierPath(ovalIn: rect) : NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)
+                            NSColor.systemBlue.withAlphaComponent(0.18).setFill(); path.fill()
+                            NSColor.systemBlue.setStroke(); path.lineWidth = 2
+                            let dash: [CGFloat] = [5, 4]
+                            path.setLineDash(dash, count: 2, phase: 0); path.stroke()
+                        }
+                    } else if item.redactStyle == .solid {
+                        NSColor.black.setFill()
+                        (item.isCircular ? NSBezierPath(ovalIn: rect) : NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)).fill()
+                    }
             case .rectangle: let p = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4); p.lineWidth = item.lineWidth * sf; p.stroke()
             case .ellipse: let p = NSBezierPath(ovalIn: rect); p.lineWidth = item.lineWidth * sf; p.stroke()
             case .line: let p = NSBezierPath(); p.lineWidth = item.lineWidth * sf; p.lineCapStyle = .round; p.move(to: p1); p.line(to: p2); p.stroke()

@@ -11,3 +11,5 @@
 
 
 #endif /* MacInfo_Bridging_Header_h */
+
+#include "../../MacInfoCore/Services/CompositorPatch/PatchPixels.h"

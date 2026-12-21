@@ -1120,3 +1120,27 @@
 
 "Проверь состояние и температуру Mac" = "Check Mac status and temperatures";
 "Какие процессы сильнее всего нагружают систему?" = "Which processes use the most resources?";
+
+"Удаление" = "Heal / Erase";
+"Размыть" = "Blur";
+"Удалить объект" = "Remove Object";
+
+"Удалить" = "Erase";
+
+"Выделите область на снимке" = "Drag to select crop area";
+"Применить" = "Apply Crop";
+
+"Размер" = "Size";
+
+// MARK: - Spot Healing & Editor Toolbar
+"Прямоугольник" = "Rectangle";
+"Круг" = "Circle";
+"Кисть выделения" = "Selection Brush";
+"Толщина" = "Stroke";
+"Выберите инструмент слева или кликните по слою" = "Select a tool on the left or click a layer";
+
+// MARK: - Perspective Crop & Auto Levels
+"Перспектива" = "Perspective";
+"Перетащите 4 угла" = "Drag 4 corners";
+"Выровнять" = "Straighten";
+"Автоуровни" = "Auto Levels";

@@ -34,6 +34,9 @@ public final class LocalAIChatWindowController {
         win.minSize = NSSize(width: 400, height: 460)
         win.isOpaque = true
         win.backgroundColor = .windowBackgroundColor
+        win.titlebarAppearsTransparent = false
+        win.toolbar = NSToolbar()
+        win.toolbarStyle = .unifiedCompact
         win.contentViewController = hosting
         win.isReleasedWhenClosed = false
         win.center()
