@@ -36,8 +36,8 @@ public actor TelemetryReader {
             reportedOS = (root["SPSoftwareDataType"] as? [[String: Any]])?.first?["os_version"] as? String
             if let item = (root["SPHardwareDataType"] as? [[String: Any]])?.first {
                 let baseName = item["machine_name"] as? String ?? h.model
-                h.modelName = Self.resolveMarketingModelName(fallback: baseName)
                 h.serial = item["serial_number"] as? String
+                h.modelName = Self.resolveMarketingModelName(modelID: h.model, serial: h.serial, fallback: baseName)
                 h.chip = item["chip_type"] as? String ?? h.chip
             }
             if let gpu = (root["SPDisplaysDataType"] as? [[String: Any]])?.first {
@@ -185,13 +185,15 @@ public actor TelemetryReader {
         }
     }
     
-    private static func resolveMarketingModelName(fallback: String) -> String {
+    private static func resolveMarketingModelName(modelID: String, serial: String?, fallback: String) -> String {
+        // 1. Apple Silicon IODeviceTree:/product -> product-name
         let productEntry = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/product")
         if productEntry != 0 {
             defer { IOObjectRelease(productEntry) }
             if let prop = IORegistryEntryCreateCFProperty(productEntry, "product-name" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() {
-                if let str = prop as? String, !str.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    return str.trimmingCharacters(in: CharacterSet(charactersIn: "\0 \n\r\t"))
+                if let str = prop as? String {
+                    let clean = str.trimmingCharacters(in: CharacterSet(charactersIn: "\0 \n\r\t"))
+                    if !clean.isEmpty { return clean }
                 }
                 if let data = prop as? Data, let str = String(data: data, encoding: .utf8) {
                     let clean = str.trimmingCharacters(in: CharacterSet(charactersIn: "\0 \n\r\t"))
@@ -199,12 +201,101 @@ public actor TelemetryReader {
                 }
             }
         }
-        let plistURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Preferences/com.apple.SystemProfiler.plist")
-        if let dict = NSDictionary(contentsOf: plistURL),
-           let cpuNames = dict["CPU Names"] as? [String: String],
-           let found = cpuNames.values.first(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
-            return found.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // 2. macOS SystemProfiler.plist -> совпадение строго по последним 4 символам серийного номера текущего Mac
+        if let serial = serial, serial.count >= 4 {
+            let suffix4 = String(serial.suffix(4)).uppercased()
+            let plistURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Preferences/com.apple.SystemProfiler.plist")
+            if let dict = NSDictionary(contentsOf: plistURL),
+               let cpuNames = dict["CPU Names"] as? [String: String] {
+                for (k, v) in cpuNames {
+                    if k.uppercased().hasPrefix(suffix4) {
+                        let clean = v.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !clean.isEmpty { return clean }
+                    }
+                }
+            }
         }
+
+        // 3. Системный справочник macOS SIMachineAttributes.plist
+        let siPlist = "/System/Library/PrivateFrameworks/ServerInformation.framework/Versions/A/Resources/en.lproj/SIMachineAttributes.plist"
+        if let siDict = NSDictionary(contentsOfFile: siPlist),
+           let entry = siDict[modelID] as? [String: Any],
+           let localizable = entry["_LOCALIZABLE_"] as? [String: Any],
+           let marketing = localizable["marketingModel"] as? String,
+           !marketing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return marketing.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        // 4. Полная база моделей Mac и Hackintosh SMBIOS (2006–2026)
+        let knownModels: [String: String] = [
+            "iMac4,1": "iMac 17-Inch (Early 2006)", "iMac4,2": "iMac 17-Inch (Mid 2006)",
+            "iMac5,1": "iMac 17-Inch (Late 2006)", "iMac5,2": "iMac 17-Inch (Late 2006)",
+            "iMac6,1": "iMac (24-inch, Late 2006)", "iMac7,1": "iMac (Mid 2007)",
+            "iMac8,1": "iMac (Early 2008)", "iMac9,1": "iMac (Mid 2009)", "iMac10,1": "iMac (Late 2009)",
+            "iMac11,1": "iMac (27-inch, Late 2009)", "iMac11,2": "iMac (21.5-inch, Mid 2010)",
+            "iMac11,3": "iMac (27-inch, Mid 2010)", "iMac12,1": "iMac (21.5-inch, Mid 2011)",
+            "iMac12,2": "iMac (27-inch, Mid 2011)", "iMac13,1": "iMac (21.5-inch, Late 2012)",
+            "iMac13,2": "iMac (27-inch, Late 2012)", "iMac13,3": "iMac (21.5-inch, Early 2013)",
+            "iMac14,1": "iMac (21.5-inch, Late 2013)", "iMac14,2": "iMac (27-inch, Late 2013)",
+            "iMac14,3": "iMac (21.5-inch, Late 2013)", "iMac14,4": "iMac (21.5-inch, Mid 2014)",
+            "iMac15,1": "iMac (Retina 5K, Late 2014)", "iMac16,1": "iMac (21.5-inch, Late 2015)",
+            "iMac16,2": "iMac (Retina 4K, 21.5-inch, Late 2015)", "iMac17,1": "iMac (Retina 5K, 27-inch, Late 2015)",
+            "iMac18,1": "iMac (21.5-inch, 2017)", "iMac18,2": "iMac (Retina 4K, 21.5-inch, 2017)",
+            "iMac18,3": "iMac (Retina 5K, 27-inch, 2017)", "iMac19,1": "iMac (Retina 5K, 27-inch, 2019)",
+            "iMac19,2": "iMac (Retina 4K, 21.5-inch, 2019)", "iMac19,3": "iMac (Retina 4K, 21.5-inch, 2019)",
+            "iMac20,1": "iMac (Retina 5K, 2020)", "iMac20,2": "iMac (Retina 5K, 2020)",
+            "iMac21,1": "iMac (24-inch, M1, 2021)", "iMac21,2": "iMac (24-inch, M1, 2021)",
+            "Mac15,4": "iMac (24-inch, M3, 2023)", "Mac15,5": "iMac (24-inch, M3, 2023)",
+            "Mac16,2": "iMac (24-inch, M4, 2024)", "Mac16,3": "iMac (24-inch, M4, 2024)",
+            "iMacPro1,1": "iMac Pro (2017)",
+            "Macmini1,1": "Mac mini (Early 2006)", "Macmini2,1": "Mac mini (Late 2006)",
+            "Macmini3,1": "Mac mini (Early 2009)", "Macmini4,1": "Mac mini (Mid 2010)",
+            "Macmini5,1": "Mac mini (Mid 2011)", "Macmini5,2": "Mac mini (Mid 2011)", "Macmini5,3": "Mac mini (Mid 2011)",
+            "Macmini6,1": "Mac mini (Late 2012)", "Macmini6,2": "Mac mini Server (Late 2012)",
+            "Macmini7,1": "Mac mini (Late 2014)", "Macmini8,1": "Mac mini (Late 2018)",
+            "Macmini9,1": "Mac mini (M1, 2020)", "Mac14,3": "Mac mini (M2, 2023)",
+            "Mac14,12": "Mac mini (M2 Pro, 2023)", "Mac16,10": "Mac mini (M4, 2024)", "Mac16,11": "Mac mini (M4 Pro, 2024)",
+            "MacPro1,1": "Mac Pro (2006)", "MacPro2,1": "Mac Pro (2007)", "MacPro3,1": "Mac Pro (2008)",
+            "MacPro4,1": "Mac Pro (2009)", "MacPro5,1": "Mac Pro (2010-2012)",
+            "MacPro6,1": "Mac Pro (Late 2013)", "MacPro7,1": "Mac Pro (2019)", "Mac14,8": "Mac Pro (2023)",
+            "Mac13,1": "Mac Studio (M1 Max, 2022)", "Mac13,2": "Mac Studio (M1 Ultra, 2022)",
+            "Mac14,13": "Mac Studio (M2 Max, 2023)", "Mac14,14": "Mac Studio (M2 Ultra, 2023)",
+            "Mac15,14": "Mac Studio (M3 Ultra, 2025)", "Mac16,9": "Mac Studio (M4 Max, 2025)",
+            "MacBook8,1": "MacBook (Early 2015)", "MacBook9,1": "MacBook (Early 2016)", "MacBook10,1": "MacBook (Mid 2017)",
+            "MacBookAir7,1": "MacBook Air (11-inch, Early 2015)", "MacBookAir7,2": "MacBook Air (13-inch, 2015-2017)",
+            "MacBookAir8,1": "MacBook Air (13-inch, Late 2018)", "MacBookAir8,2": "MacBook Air (13-inch, 2019)",
+            "MacBookAir9,1": "MacBook Air (13-inch, 2020)", "MacBookAir10,1": "MacBook Air (13-inch, M1, 2020)",
+            "Mac14,2": "MacBook Air (13-inch, M2, 2022)", "Mac14,15": "MacBook Air (15-inch, M2, 2023)",
+            "Mac15,12": "MacBook Air (13-inch, M3, 2024)", "Mac15,13": "MacBook Air (15-inch, M3, 2024)",
+            "Mac16,12": "MacBook Air (13-inch, M4, 2025)", "Mac16,13": "MacBook Air (15-inch, M4, 2025)",
+            "Mac17,3": "MacBook Air (13-inch, M5, 2026)", "Mac17,4": "MacBook Air (15-inch, M5, 2026)",
+            "MacBookPro11,4": "MacBook Pro (Retina, 15-inch, Mid 2015)", "MacBookPro11,5": "MacBook Pro (Retina, 15-inch, Mid 2015)",
+            "MacBookPro13,1": "MacBook Pro (13-inch, 2016)", "MacBookPro13,2": "MacBook Pro (13-inch, 2016)", "MacBookPro13,3": "MacBook Pro (15-inch, 2016)",
+            "MacBookPro14,1": "MacBook Pro (13-inch, 2017)", "MacBookPro14,2": "MacBook Pro (13-inch, 2017)", "MacBookPro14,3": "MacBook Pro (15-inch, 2017)",
+            "MacBookPro15,1": "MacBook Pro (15-inch, 2018-2019)", "MacBookPro15,2": "MacBook Pro (13-inch, 2018-2019)",
+            "MacBookPro15,3": "MacBook Pro (15-inch, 2019)", "MacBookPro15,4": "MacBook Pro (13-inch, 2019)",
+            "MacBookPro16,1": "MacBook Pro (16-inch, 2019)", "MacBookPro16,2": "MacBook Pro (13-inch, 2020)",
+            "MacBookPro16,3": "MacBook Pro (13-inch, 2020)", "MacBookPro16,4": "MacBook Pro (16-inch, 2019)",
+            "MacBookPro17,1": "MacBook Pro (13-inch, M1, 2020)", "Mac14,7": "MacBook Pro (13-inch, M2, 2022)",
+            "MacBookPro18,1": "MacBook Pro (16-inch, 2021)", "MacBookPro18,2": "MacBook Pro (16-inch, 2021)",
+            "MacBookPro18,3": "MacBook Pro (14-inch, 2021)", "MacBookPro18,4": "MacBook Pro (14-inch, 2021)",
+            "Mac14,5": "MacBook Pro (14-inch, 2023)", "Mac14,6": "MacBook Pro (16-inch, 2023)",
+            "Mac14,9": "MacBook Pro (14-inch, 2023)", "Mac14,10": "MacBook Pro (16-inch, 2023)",
+            "Mac15,3": "MacBook Pro (14-inch, M3, Late 2023)", "Mac15,6": "MacBook Pro (14-inch, M3 Pro, Late 2023)",
+            "Mac15,7": "MacBook Pro (16-inch, M3 Pro, Late 2023)", "Mac15,8": "MacBook Pro (14-inch, M3 Max, Late 2023)",
+            "Mac15,9": "MacBook Pro (16-inch, M3 Max, Late 2023)", "Mac15,10": "MacBook Pro (14-inch, M3 Max, Late 2023)",
+            "Mac15,11": "MacBook Pro (16-inch, M3 Max, Late 2023)", "Mac16,1": "MacBook Pro (14-inch, Nov 2024)",
+            "Mac16,5": "MacBook Pro (16-inch, Nov 2024)", "Mac16,6": "MacBook Pro (14-inch, Nov 2024)",
+            "Mac16,7": "MacBook Pro (16-inch, Nov 2024)", "Mac16,8": "MacBook Pro (14-inch, Nov 2024)",
+            "Mac17,2": "MacBook Pro (14-inch, M5, 2025)", "Mac17,6": "MacBook Pro (16-inch, M5 Max, 2026)",
+            "Mac17,7": "MacBook Pro (14-inch, M5 Max, 2026)", "Mac17,8": "MacBook Pro (16-inch, M5 Pro, 2026)",
+            "Mac17,9": "MacBook Pro (14-inch, M5 Pro, 2026)"
+        ]
+        if let mapped = knownModels[modelID] {
+            return mapped
+        }
+
         return fallback
     }
 

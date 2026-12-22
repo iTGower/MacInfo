@@ -160,20 +160,27 @@ private struct DeviceIllustration: View {
             let id = modelIdentifier.lowercased()
             let name = modelName.lowercased()
             
-            if id.contains("macbook") || id.contains("book") || name.contains("macbook") {
+            if name.contains("macbook") || id.contains("macbook") || id.contains("book") || ["mac16,12", "mac16,13", "mac17,3", "mac17,4", "mac16,1", "mac16,5", "mac16,6", "mac16,7", "mac16,8", "mac17,2", "mac17,6", "mac17,7", "mac17,8", "mac17,9"].contains(id) {
                 LaptopIllustration()
-            } else if id.contains("mini") || id.contains("mac16,") || name.contains("mac mini") {
-                if id.hasPrefix("mac16,") || id.hasPrefix("mac17,") {
-                    MacMiniM4Illustration()
+            } else if name.contains("mac mini") || id.contains("mini") || id == "mac16,10" || id == "mac16,11" || id == "mac14,3" || id == "mac14,12" {
+                if (id == "mac16,10" || id == "mac16,11" || name.contains("m4") || name.contains("m5")),
+                   NSImage(systemSymbolName: "macmini.gen3", accessibilityDescription: nil) != nil {
+                    symbolView("macmini.gen3")
                 } else {
                     symbolView("macmini")
                 }
-            } else if id.contains("imac") || name.contains("imac") {
-                symbolView("desktopcomputer")
-            } else if id.contains("macpro") || name.contains("mac pro") {
-                symbolView("macpro.gen3")
-            } else if id.contains("studio") || name.contains("mac studio") {
+            } else if name.contains("mac studio") || id.contains("studio") || ["mac13,1", "mac13,2", "mac14,13", "mac14,14", "mac15,14", "mac16,9"].contains(id) {
                 symbolView("macstudio")
+            } else if name.contains("mac pro") || id.contains("macpro") || id == "mac14,8" {
+                if id == "macpro6,1" {
+                    symbolView("macpro.gen2")
+                } else if id.hasPrefix("macpro1") || id.hasPrefix("macpro2") || id.hasPrefix("macpro3") || id.hasPrefix("macpro4") || id.hasPrefix("macpro5") {
+                    symbolView("macpro.gen1")
+                } else {
+                    symbolView("macpro.gen3")
+                }
+            } else if name.contains("imac") || id.contains("imac") || ["mac15,4", "mac15,5", "mac16,2", "mac16,3"].contains(id) {
+                symbolView("desktopcomputer")
             } else {
                 symbolView("desktopcomputer")
             }
@@ -188,41 +195,5 @@ private struct DeviceIllustration: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
     }
     
-}
-
-private struct MacMiniM4Illustration: View {
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(.primary, lineWidth: 5.5)
-                .frame(width: 95, height: 48)
-
-            HStack {
-                HStack(spacing: 4) {
-                    Capsule()
-                        .fill(.primary)
-                        .frame(width: 3, height: 12.5)
-                    Capsule()
-                        .fill(.primary)
-                        .frame(width: 3, height: 12.5)
-                }
-
-                Spacer()
-
-                HStack(spacing: 5) {
-                    Circle()
-                        .fill(.primary)
-                        .frame(width: 3, height: 3)
-                    Circle()
-                        .fill(.primary)
-                        .frame(width: 6, height: 6)
-                }
-            }
-            .padding(.horizontal, 20)
-            .frame(width: 95, height: 48)
-            .offset(y: 4.5)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-    }
 }
 
