@@ -13,6 +13,9 @@ enum HotkeyAction: String, CaseIterable, Identifiable {
     case screenshotFull
     case screenshotSelection
     case screenshotWindow
+    case windowifySelection
+    case windowifyWindow
+    case openNumlexCalculator
     case liveScreenDraw
 
     var id: String { rawValue }
@@ -28,6 +31,9 @@ enum HotkeyAction: String, CaseIterable, Identifiable {
         case .screenshotFull: return "Снимок всего экрана"
         case .screenshotSelection: return "Снимок области"
         case .screenshotWindow: return "Снимок окна"
+        case .windowifySelection: return "Оформить область в рамку"
+        case .windowifyWindow: return "Оформить окно в рамку"
+        case .openNumlexCalculator: return "Калькулятор Numlex"
         case .liveScreenDraw: return "Рисовать на экране"
         }
     }
@@ -40,7 +46,7 @@ enum HotkeyAction: String, CaseIterable, Identifiable {
             return KeyCombo(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(controlKey | optionKey | cmdKey))
         case .toggleScreenFull:
             return KeyCombo(keyCode: UInt32(kVK_ANSI_R), modifiers: UInt32(controlKey | optionKey | cmdKey))
-        case .toggleScreenFullCamera, .toggleScreenSelection, .toggleScreenWindow, .screenshotFull, .screenshotWindow, .liveScreenDraw:
+        case .toggleScreenFullCamera, .toggleScreenSelection, .toggleScreenWindow, .screenshotFull, .screenshotWindow, .windowifySelection, .windowifyWindow, .openNumlexCalculator, .liveScreenDraw:
             return nil
         case .screenshotSelection:
             return KeyCombo(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(controlKey | optionKey | cmdKey))
@@ -202,6 +208,9 @@ final class HotkeyManager: ObservableObject {
         case .screenshotFull: audioMgr.takeScreenshot(mode: .fullScreen)
         case .screenshotSelection: audioMgr.takeScreenshot(mode: .selection)
         case .screenshotWindow: audioMgr.takeScreenshot(mode: .window)
+        case .windowifySelection: WindowifyWindowController.shared.captureSelectionImmediately()
+        case .windowifyWindow: WindowifyWindowController.shared.captureWindowImmediately()
+        case .openNumlexCalculator: NumlexCalculatorWindowController.shared.show()
         case .liveScreenDraw: ScreenDrawOverlayController.shared.toggle()
         }
     }

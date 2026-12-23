@@ -1178,3 +1178,47 @@
 "Быстрый калькулятор (Numlex)" = "Quick Calculator (Numlex)";
 "120 € in $, 256 GB in GiB, 15% of 4800…" = "120 € in $, 256 GB in GiB, 15% of 4800…";
 "Нажмите, чтобы скопировать результат" = "Click to copy result";
+
+// MARK: - Full Calculator Window (NumlexCore)
+"Открыть окно калькулятора" = "Open Full Calculator Window";
+"Калькулятор Numlex" = "Numlex Calculator";
+"Копировать всё" = "Copy All";
+"Очистить" = "Clear";
+"Сумма" = "Total";
+"Нажмите, чтобы скопировать сумму" = "Click to copy total";
+
+// MARK: - Windowify Screenshot Framer
+"Оформление скриншотов (Windowify)" = "Screenshot Framer (Windowify)";
+"Заголовок окна" = "Window title";
+"Обновить предпросмотр" = "Update Preview";
+"Вставить" = "Paste";
+"Вставить изображение из буфера обмена" = "Paste image from clipboard";
+"Стиль окна" = "Window style";
+"Стандартные параметры с заголовком" = "Default options with titlebar";
+"Расширенное изображение без заголовка" = "Extended image with no titlebar";
+"Расширенное изображение с прозрачным заголовком" = "Extended image with transparent titlebar";
+"Открыть…" = "Open…";
+"Сохранить PNG…" = "Save PNG…";
+"Копировать PNG" = "Copy PNG";
+"Перетащите сюда изображение PNG или JPEG" = "Drag a PNG or JPEG image here";
+"или нажмите «Открыть…», «Вставить» или «Снимок области»" = "or click Open…, Paste, or Capture Area";
+"Вставлено из буфера" = "Pasted from clipboard";
+"Снимок экрана загружен" = "Screenshot captured";
+"Готовый PNG скопирован" = "Framed PNG copied";
+"PNG сохранён" = "PNG saved";
+
+// MARK: - Windowify Shortcuts & Tooltips
+"Открыть файл изображения (⌘O)" = "Open image file (⌘O)";
+"Вставить изображение из буфера обмена (⌘V)" = "Paste image from clipboard (⌘V)";
+"Сделать снимок выбранной области экрана (⌘⇧1)" = "Capture selected screen area (⌘⇧1)";
+"Сделать снимок выбранного окна (⌘⇧2)" = "Capture selected window (⌘⇧2)";
+"Сохранить оформленный PNG-файл (⌘S)" = "Save framed PNG file (⌘S)";
+"Скопировать оформленный PNG в буфер обмена (⌘⇧C)" = "Copy framed PNG to clipboard (⌘⇧C)";
+
+// MARK: - Windowify Global Hotkeys
+"Оформить область в рамку" = "Frame Area Screenshot";
+"Оформить окно в рамку" = "Frame Window Screenshot";
+
+// MARK: - Windowify Cancel Action
+"Отменить" = "Cancel";
+"Отменить и очистить текущий снимок (Esc)" = "Cancel and clear current screenshot (Esc)";

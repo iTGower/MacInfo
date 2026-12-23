@@ -1183,3 +1183,47 @@
 "Быстрый калькулятор (Numlex)" = "Calculadora rápida (Numlex)";
 "120 € in $, 256 GB in GiB, 15% of 4800…" = "120 € in $, 256 GB in GiB, 15% of 4800…";
 "Нажмите, чтобы скопировать результат" = "Haz clic para copiar";
+
+// MARK: - Full Calculator Window (NumlexCore)
+"Открыть окно калькулятора" = "Abrir ventana de calculadora";
+"Калькулятор Numlex" = "Calculadora Numlex";
+"Копировать всё" = "Copiar todo";
+"Очистить" = "Limpiar";
+"Сумма" = "Total";
+"Нажмите, чтобы скопировать сумму" = "Haz clic para copiar el total";
+
+// MARK: - Windowify Screenshot Framer
+"Оформление скриншотов (Windowify)" = "Marco de capturas (Windowify)";
+"Заголовок окна" = "Título de la ventana";
+"Обновить предпросмотр" = "Actualizar vista previa";
+"Вставить" = "Pegar";
+"Вставить изображение из буфера обмена" = "Pegar imagen del portapapeles";
+"Стиль окна" = "Estilo de ventana";
+"Стандартные параметры с заголовком" = "Opciones predeterminadas con barra de título";
+"Расширенное изображение без заголовка" = "Imagen extendida sin barra de título";
+"Расширенное изображение с прозрачным заголовком" = "Imagen extendida con barra de título transparente";
+"Открыть…" = "Abrir…";
+"Сохранить PNG…" = "Guardar PNG…";
+"Копировать PNG" = "Copiar PNG";
+"Перетащите сюда изображение PNG или JPEG" = "Arrastra aquí una imagen PNG o JPEG";
+"или нажмите «Открыть…», «Вставить» или «Снимок области»" = "o haz clic en Abrir…, Pegar o Capturar área";
+"Вставлено из буфера" = "Pegado del portapapeles";
+"Снимок экрана загружен" = "Captura cargada";
+"Готовый PNG скопирован" = "PNG copiado";
+"PNG сохранён" = "PNG guardado";
+
+// MARK: - Windowify Shortcuts & Tooltips
+"Открыть файл изображения (⌘O)" = "Abrir archivo de imagen (⌘O)";
+"Вставить изображение из буфера обмена (⌘V)" = "Pegar imagen del portapapeles (⌘V)";
+"Сделать снимок выбранной области экрана (⌘⇧1)" = "Capturar área seleccionada de la pantalla (⌘⇧1)";
+"Сделать снимок выбранного окна (⌘⇧2)" = "Capturar ventana seleccionada (⌘⇧2)";
+"Сохранить оформленный PNG-файл (⌘S)" = "Guardar archivo PNG con marco (⌘S)";
+"Скопировать оформленный PNG в буфер обмена (⌘⇧C)" = "Copiar PNG con marco al portapapeles (⌘⇧C)";
+
+// MARK: - Windowify Global Hotkeys
+"Оформить область в рамку" = "Enmarcar captura de área";
+"Оформить окно в рамку" = "Enmarcar captura de ventana";
+
+// MARK: - Windowify Cancel Action
+"Отменить" = "Cancelar";
+"Отменить и очистить текущий снимок (Esc)" = "Cancelar y limpiar captura actual (Esc)";

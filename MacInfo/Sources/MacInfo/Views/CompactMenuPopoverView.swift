@@ -8,7 +8,7 @@ private enum MenuPopoverTab: String, CaseIterable, Identifiable {
     case audio
     case fan
     var id: Self { self }
-
+    
     var localizedTitle: String {
         switch self {
         case .monitor: return L("Монитор")
@@ -25,7 +25,7 @@ private enum MenuAppsFilter: String, CaseIterable, Identifiable {
     case frequent
     case security
     var id: Self { self }
-
+    
     var localizedTitle: String {
         switch self {
         case .open: return L("Открытые")
@@ -50,7 +50,7 @@ struct CompactMenuPopoverView: View {
     @AppStorage("macinfo_window_audio_opt") private var windowAudioRaw: String = ScreenAudioOption.systemOnly.rawValue
     @StateObject private var updater = AppUpdateChecker.shared
     @Environment(\.openWindow) private var openWindow
-
+    
     @State private var tab: MenuPopoverTab = .monitor
     @State private var appsFilter: MenuAppsFilter = .open
     @State private var showQuarantineList = false
@@ -62,11 +62,11 @@ struct CompactMenuPopoverView: View {
     @State private var showQuickCalc: Bool = false
     @State private var quickCalcInput: String = ""
     @State private var quickCalcCopied: Bool = false
-
+    
     var body: some View {
         VStack(spacing: 10) {
             appBrandHeader
-
+            
             Picker("", selection: $tab) {
                 ForEach(MenuPopoverTab.allCases) { item in
                     Text(item.localizedTitle).tag(item)
@@ -74,11 +74,11 @@ struct CompactMenuPopoverView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-
+            
             statusHeader
-
+            
             activeTabContent
-
+            
             bottomBar
         }
         .padding(12)
@@ -113,7 +113,7 @@ struct CompactMenuPopoverView: View {
             }
         }
     }
-
+    
     private var appBrandHeader: some View {
         HStack(spacing: 10) {
             Image(nsImage: NSApp.applicationIconImage)
@@ -121,7 +121,7 @@ struct CompactMenuPopoverView: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 34, height: 34)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
-
+            
             VStack(alignment: .leading, spacing: 1) {
                 Text("MacInfo")
                     .font(.system(size: 14, weight: .semibold))
@@ -130,9 +130,9 @@ struct CompactMenuPopoverView: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
-
+            
             Spacer(minLength: 6)
-
+            
             Button {
                 updater.checkNow()
             } label: {
@@ -158,7 +158,7 @@ struct CompactMenuPopoverView: View {
             updater.checkIfNeeded()
         }
     }
-
+    
     private var versionBadgeText: String {
         switch updater.state {
         case .checking:
@@ -173,7 +173,7 @@ struct CompactMenuPopoverView: View {
             return "✓ \(AppInfo.version)"
         }
     }
-
+    
     private var versionBadgeColor: Color {
         switch updater.state {
         case .updateAvailable:
@@ -184,7 +184,7 @@ struct CompactMenuPopoverView: View {
             return .green
         }
     }
-
+    
     @ViewBuilder
     private var activeTabContent: some View {
         switch tab {
@@ -198,7 +198,7 @@ struct CompactMenuPopoverView: View {
             audioTab
         }
     }
-
+    
     private var statusHeader: some View {
         HStack(spacing: 6) {
             Text("MacInfo · \(uptimeText)")
@@ -219,7 +219,7 @@ struct CompactMenuPopoverView: View {
             .background(.quaternary.opacity(0.6), in: Capsule())
         }
     }
-
+    
     private var monitorTab: some View {
         let s = monitor.snapshot
         let diskPct = s.disks.first?.percentage ?? 0
@@ -227,7 +227,7 @@ struct CompactMenuPopoverView: View {
         let gpuTemp = sensorMax(matching: ["gpu", "gfx", "radeon", "tg0"])
         let ssdTemp = sensorMax(matching: ["ssd", "nvme", "nand", "disk", "drive", "smart", "th0"])
         let fanRPM = s.fans.first.map { "\(Int($0.current.rounded())) rpm" } ?? "—"
-
+        
         return VStack(spacing: 9) {
             HStack(spacing: 8) {
                 ringCard(
@@ -249,14 +249,14 @@ struct CompactMenuPopoverView: View {
                     color: .orange
                 )
             }
-
+            
             HStack(spacing: 8) {
                 miniStat(title: L("Всего ОЗУ"), value: Fmt.bytes(s.memory.total))
                 miniStat(title: L("Занято"), value: Fmt.bytes(s.memory.used))
                 miniStat(title: "GPU", value: s.gpu.map { "\(Int($0.rounded()))%" } ?? "—")
                 miniStat(title: "GPU °C", value: gpuTemp.map { "\(Int($0.rounded()))°" } ?? "—")
             }
-
+            
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(L("Температуры"))
@@ -274,7 +274,7 @@ struct CompactMenuPopoverView: View {
             }
             .padding(10)
             .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
-
+            
             HStack(spacing: 8) {
                 networkCard(
                     symbol: "arrow.down",
@@ -291,8 +291,8 @@ struct CompactMenuPopoverView: View {
                     color: .blue
                 )
             }
-        
-
+            
+            
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Button {
@@ -330,7 +330,7 @@ struct CompactMenuPopoverView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .disabled(isRunningMonitorAI || ai.installedModels.isEmpty)
-
+                    
                     Button {
                         LocalAIChatWindowController.shared.metricsProvider = { currentMacTelemetrySummary() }
                         LocalAIChatWindowController.shared.show(attachMetrics: false)
@@ -346,7 +346,7 @@ struct CompactMenuPopoverView: View {
                     .fixedSize()
                     .disabled(ai.installedModels.isEmpty)
                     .help(L("Чат с Colibri AI"))
-
+                    
                     Button {
                         withAnimation(.easeInOut(duration: 0.18)) {
                             showQuickCalc.toggle()
@@ -361,7 +361,29 @@ struct CompactMenuPopoverView: View {
                     .controlSize(.small)
                     .fixedSize()
                     .help(L("Быстрый калькулятор (Numlex)"))
+                    .contextMenu {
+                        Button {
+                            let draft = quickCalcInput
+                            NSApp.keyWindow?.close()
+                            NumlexCalculatorWindowController.shared.show(initialText: draft)
+                        } label: {
+                            Label(L("Открыть окно калькулятора"), systemImage: "macwindow")
+                        }
+                    }
 
+                    Button {
+                        NSApp.keyWindow?.close()
+                        WindowifyWindowController.shared.show()
+                    } label: {
+                        Image(systemName: "macwindow.badge.plus")
+                            .font(.system(size: 11, weight: .semibold))
+                            .padding(.horizontal, 4)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .fixedSize()
+                    .help(L("Оформление скриншотов (Windowify)"))
+                    
                     if monitorAIResult != nil {
                         Button { monitorAIResult = nil } label: {
                             Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
@@ -369,15 +391,17 @@ struct CompactMenuPopoverView: View {
                         .buttonStyle(.plain)
                     }
                 }
-
+                
                 if showQuickCalc {
                     let calcAnswer = NumlexCalculatorService.shared.evaluate(quickCalcInput)
-                    HStack(spacing: 6) {
+                    HStack(alignment: .top, spacing: 6) {
                         Image(systemName: "function")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.secondary)
-
-                        TextField(L("120 € in $, 256 GB in GiB, 15% of 4800…"), text: $quickCalcInput)
+                            .padding(.top, 2)
+                        
+                        TextField(L("120 € in $, 256 GB in GiB, 15% of 4800…"), text: $quickCalcInput, axis: .vertical)
+                            .lineLimit(1...5)
                             .textFieldStyle(.plain)
                             .font(.system(size: 11, design: .monospaced))
                             .onSubmit {
@@ -388,7 +412,7 @@ struct CompactMenuPopoverView: View {
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { quickCalcCopied = false }
                                 }
                             }
-
+                        
                         if let ans = calcAnswer {
                             Button {
                                 NSPasteboard.general.clearContents()
@@ -417,12 +441,24 @@ struct CompactMenuPopoverView: View {
                             }
                             .buttonStyle(.plain)
                         }
+                        
+                        Button {
+                            let draft = quickCalcInput
+                            NSApp.keyWindow?.close()
+                            NumlexCalculatorWindowController.shared.show(initialText: draft)
+                        } label: {
+                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .help(L("Открыть окно калькулятора"))
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
                     .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
                 }
-
+                
                 if let mResult = monitorAIResult {
                     ScrollView {
                         Text(LocalizedStringKey(mResult))
@@ -438,7 +474,7 @@ struct CompactMenuPopoverView: View {
             }
         }
     }
-
+    
     private func currentMacTelemetrySummary() -> String {
         let s = monitor.snapshot
         let cpu = s.cpu.usage.map { "\(Int($0.rounded()))%" } ?? "—"
@@ -447,11 +483,11 @@ struct CompactMenuPopoverView: View {
         let apps = monitor.runningApps.filter { $0.activationPolicy == .regular }.prefix(8).map { $0.localizedName ?? "App" }.joined(separator: ", ")
         return "CPU: \(cpu), Temp: \(temp), GPU: \(gpu), RAM: \(Fmt.bytes(s.memory.used))/\(Fmt.bytes(s.memory.total)), Apps: \(apps)"
     }
-
+    
     private var appsTab: some View {
         let filtered = filteredApps
         let regularCount = monitor.runningApps.filter { $0.activationPolicy == .regular }.count
-
+        
         return VStack(spacing: 8) {
             Picker("", selection: $appsFilter) {
                 ForEach(MenuAppsFilter.allCases) { item in
@@ -460,14 +496,14 @@ struct CompactMenuPopoverView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-
+            
             HStack(spacing: 8) {
                 miniStat(title: L("Приложения"), value: "\(regularCount)")
                 miniStat(title: L("Процессы"), value: "\(monitor.runningApps.count)")
                 miniStat(title: "CPU", value: monitor.snapshot.cpu.usage.map { "\(Int($0.rounded()))%" } ?? "—")
                 miniStat(title: "RAM", value: Fmt.bytes(monitor.snapshot.memory.used))
             }
-
+            
             ScrollView {
                 LazyVStack(spacing: 6) {
                     if appsFilter == .security {
@@ -490,7 +526,7 @@ struct CompactMenuPopoverView: View {
                             .buttonStyle(.borderedProminent)
                             .controlSize(.small)
                             .disabled(securityScanner.isScanning)
-
+                            
                             Button {
                                 securityScanner.reloadQuarantine()
                                 showWhitelist = false
@@ -504,7 +540,7 @@ struct CompactMenuPopoverView: View {
                             }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
-
+                            
                             Button {
                                 showQuarantineList = false
                                 showWhitelist.toggle()
@@ -517,10 +553,10 @@ struct CompactMenuPopoverView: View {
                             }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
-
+                            
                             Spacer(minLength: 0)
                         }
-
+                        
                         // Панель локального AI-аудита безопасности
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 6) {
@@ -555,7 +591,7 @@ struct CompactMenuPopoverView: View {
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
                                 .disabled(isRunningAIAudit || securityScanner.isScanning || ai.installedModels.isEmpty)
-
+                                
                                 if aiAuditResult != nil {
                                     Button {
                                         aiAuditResult = nil
@@ -566,13 +602,13 @@ struct CompactMenuPopoverView: View {
                                     .buttonStyle(.plain)
                                 }
                             }
-
+                            
                             if ai.installedModels.isEmpty {
                                 Text(L("Скачайте модель в Настройках → Локальный AI (Colibri)"))
                                     .font(.system(size: 10))
                                     .foregroundStyle(.secondary)
                             }
-
+                            
                             if let result = aiAuditResult {
                                 Text(LocalizedStringKey(result))
                                     .font(.system(size: 11))
@@ -589,7 +625,7 @@ struct CompactMenuPopoverView: View {
                         }
                         .padding(.horizontal, 9)
                         .padding(.vertical, 2)
-
+                        
                         if showWhitelist {
                             HStack {
                                 Text(L("Доверенные объекты"))
@@ -606,7 +642,7 @@ struct CompactMenuPopoverView: View {
                             }
                             .padding(.horizontal, 9)
                             .padding(.top, 2)
-
+                            
                             if securityScanner.whitelistedPaths.isEmpty {
                                 Text(L("Белый список пуст"))
                                     .font(.system(size: 11))
@@ -619,7 +655,7 @@ struct CompactMenuPopoverView: View {
                                         Image(nsImage: NSWorkspace.shared.icon(forFile: path))
                                             .resizable()
                                             .frame(width: 18, height: 18)
-
+                                        
                                         VStack(alignment: .leading, spacing: 1) {
                                             Text(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent)
                                                 .font(.system(size: 12, weight: .medium))
@@ -630,9 +666,9 @@ struct CompactMenuPopoverView: View {
                                                 .lineLimit(1)
                                                 .truncationMode(.middle)
                                         }
-
+                                        
                                         Spacer()
-
+                                        
                                         Button(L("Убрать")) {
                                             securityScanner.removeFromWhitelist(path)
                                         }
@@ -643,7 +679,7 @@ struct CompactMenuPopoverView: View {
                                 }
                             }
                         } else
-
+                        
                         if showQuarantineList {
                             HStack {
                                 Text(L("Изолированные файлы"))
@@ -659,7 +695,7 @@ struct CompactMenuPopoverView: View {
                             }
                             .padding(.horizontal, 9)
                             .padding(.top, 2)
-
+                            
                             if securityScanner.quarantinedItems.isEmpty {
                                 Text(L("Карантин пуст"))
                                     .font(.system(size: 11))
@@ -673,7 +709,7 @@ struct CompactMenuPopoverView: View {
                                             .font(.system(size: 14))
                                             .foregroundStyle(.orange)
                                             .frame(width: 20, height: 20)
-
+                                        
                                         VStack(alignment: .leading, spacing: 1) {
                                             Text(qItem.originalName)
                                                 .font(.system(size: 12, weight: .medium))
@@ -684,15 +720,15 @@ struct CompactMenuPopoverView: View {
                                                 .lineLimit(1)
                                                 .truncationMode(.middle)
                                         }
-
+                                        
                                         Spacer()
-
+                                        
                                         Button(L("Восстановить")) {
                                             securityScanner.restoreFromQuarantine(qItem)
                                         }
                                         .buttonStyle(.bordered)
                                         .controlSize(.mini)
-
+                                        
                                         Button(role: .destructive) {
                                             securityScanner.deleteFromQuarantine(qItem)
                                         } label: {
@@ -705,7 +741,7 @@ struct CompactMenuPopoverView: View {
                                 }
                             }
                         } else
-
+                        
                         if securityScanner.findings.isEmpty {
                             Text(securityScanner.hasScanned ? L("Угроз и проблем подписи не найдено") : L("Нажмите «Проверить» для аудита программ, карантина и автозагрузки"))
                                 .font(.system(size: 11))
@@ -780,11 +816,11 @@ struct CompactMenuPopoverView: View {
             .frame(height: 196)
         }
     }
-
+    
     private var fanTab: some View {
         let fans = monitor.snapshot.fans
         let cpuTemp = monitor.snapshot.cpuTemperature
-
+        
         return VStack(spacing: 10) {
             HStack(spacing: 8) {
                 bigTile(
@@ -800,7 +836,7 @@ struct CompactMenuPopoverView: View {
                     color: .green
                 )
             }
-
+            
             Picker("", selection: $manualFan) {
                 Text(L("Авто")).tag(false)
                 Text(L("Вручную")).tag(true)
@@ -820,7 +856,7 @@ struct CompactMenuPopoverView: View {
                     applyPresetMode(.silent, rpm: nil)
                 }
             }
-
+            
             if fans.isEmpty {
                 Text("—")
                     .font(.system(size: 12))
@@ -846,7 +882,7 @@ struct CompactMenuPopoverView: View {
                                     }
                                 }
                             )
-
+                            
                             VStack(alignment: .leading, spacing: 5) {
                                 HStack {
                                     Text("\(L("Вентилятор")) \(idx + 1)")
@@ -878,20 +914,20 @@ struct CompactMenuPopoverView: View {
                     fanTargets = fanTargets.filter { $0.key < count }
                 }
             }
-
+            
             HStack(spacing: 6) {
                 fanPresetRatioButton(title: L("Авто"), ratio: nil, preset: .silent)
                 fanPresetRatioButton(title: L("Тихий"), ratio: 0.15, preset: .silent)
                 fanPresetRatioButton(title: L("Баланс"), ratio: 0.45, preset: .balanced)
                 fanPresetRatioButton(title: L("Игры"), ratio: 0.88, preset: .gaming)
             }
-
+            
             Text(L("При выходе из приложения или перегреве управление вернётся в авторежим."))
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
         }
     }
-
+    
     private func applySingleFan(index: Int, rpm: Double, isManual: Bool) {
         let store = FanControlStore.shared
         if isManual {
@@ -900,7 +936,7 @@ struct CompactMenuPopoverView: View {
             store.clearManualTargets(fanCount: max(1, monitor.snapshot.fans.count))
         }
     }
-
+    
     private func fanPresetRatioButton(title: String, ratio: Double?, preset: FanCurvePreset) -> some View {
         Button(title) {
             let fans = monitor.snapshot.fans
@@ -922,7 +958,7 @@ struct CompactMenuPopoverView: View {
         .tint((ratio == nil && !manualFan) ? .accentColor : .secondary.opacity(0.35))
         .frame(maxWidth: .infinity)
     }
-
+    
     private var audioTab: some View {
         let level: Double = min(1.0, max(0.0, Double(audioManager.inputLevel)))
         let levelPct: Int = Int((level * 100.0).rounded())
@@ -930,7 +966,7 @@ struct CompactMenuPopoverView: View {
         let videoTimer = String(format: "%02d:%02d", Int(audioManager.videoRecordingDuration) / 60, Int(audioManager.videoRecordingDuration) % 60)
         let active = audioManager.isRecording || audioManager.isRecordingVideo
         let barColor: Color = active ? Color(red: 0.20, green: 0.56, blue: 0.36) : Color(red: 0.22, green: 0.44, blue: 0.72)
-
+        
         return VStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 5) {
@@ -953,9 +989,9 @@ struct CompactMenuPopoverView: View {
                     }
                     .frame(height: 6)
                 }
-
+                
                 Divider()
-
+                
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text(L("Громкость входа"))
@@ -983,7 +1019,7 @@ struct CompactMenuPopoverView: View {
             }
             .padding(10)
             .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
-
+            
             let screenTimer = String(
                 format: "%02d:%02d",
                 Int(audioManager.screenRecordingDuration) / 60,
@@ -991,7 +1027,7 @@ struct CompactMenuPopoverView: View {
             )
             let idleBlue = Color(red: 0.22, green: 0.44, blue: 0.72)
             let activeRed = Color(red: 0.72, green: 0.24, blue: 0.24)
-
+            
             HStack(spacing: 6) {
                 Button {
                     audioManager.toggleRecording()
@@ -1004,7 +1040,7 @@ struct CompactMenuPopoverView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(audioManager.isRecording ? activeRed : idleBlue)
-
+                
                 if audioManager.isRecordingVideo {
                     Button {
                         audioManager.toggleVideoRecording()
@@ -1058,7 +1094,7 @@ struct CompactMenuPopoverView: View {
                         .background(idleBlue, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                     }
                 }
-
+                
                 if audioManager.isRecordingScreen {
                     Button {
                         audioManager.stopScreenRecording()
@@ -1086,9 +1122,9 @@ struct CompactMenuPopoverView: View {
                         } label: {
                             Text((screenAudio == .systemAndMic ? "✓ " : "    ") + L("Системный звук + микрофон"))
                         }
-
+                        
                         Divider()
-
+                        
                         Button {
                             AppDelegate.closeMenuBarExtra(); audioManager.startScreenRecording(mode: .fullScreen, audio: screenAudio)
                         } label: {
@@ -1148,7 +1184,7 @@ struct CompactMenuPopoverView: View {
                     .menuIndicator(.hidden)
                     .buttonStyle(.plain)
                 }
-
+                
                 Menu {
                     Button {
                         AppDelegate.closeMenuBarExtra(); audioManager.takeScreenshot(mode: .fullScreen)
@@ -1212,7 +1248,7 @@ struct CompactMenuPopoverView: View {
                 .buttonStyle(.plain)
             }
             .controlSize(.small)
-
+            
             HStack(spacing: 5) {
                 Button {
                     let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/MacInfo", isDirectory: true)
@@ -1235,7 +1271,7 @@ struct CompactMenuPopoverView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
-
+                
                 Button {
                     let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Movies/MacInfo", isDirectory: true)
                     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -1257,7 +1293,7 @@ struct CompactMenuPopoverView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
-
+                
                 Button {
                     let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures/MacInfo", isDirectory: true)
                     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -1283,21 +1319,21 @@ struct CompactMenuPopoverView: View {
             .controlSize(.mini)
         }
     }
-
+    
     private var bottomBar: some View {
         HStack(spacing: 8) {
             Button(L("Мониторинг системы")) {
                 NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
             }
             .frame(maxWidth: .infinity)
-
+            
             Button(L("Системные настройки")) {
                 if let url = URL(string: "x-apple.systempreferences:") {
                     NSWorkspace.shared.open(url)
                 }
             }
             .frame(maxWidth: .infinity)
-
+            
             Button {
                 AppDelegate.closeMenuBarExtra()
                 openWindow(id: "main")
@@ -1309,7 +1345,7 @@ struct CompactMenuPopoverView: View {
             } label: {
                 Image(systemName: "gearshape")
             }
-
+            
             Button {
                 NSApp.terminate(nil)
             } label: {
@@ -1318,14 +1354,14 @@ struct CompactMenuPopoverView: View {
         }
         .controlSize(.small)
     }
-
+    
     @ViewBuilder
     private func securityFindingRow(_ item: SecurityFinding) -> some View {
         HStack(spacing: 8) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: item.url.path))
                 .resizable()
                 .frame(width: 20, height: 20)
-
+            
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
                     Text(item.name)
@@ -1342,18 +1378,18 @@ struct CompactMenuPopoverView: View {
                 }
                 Text(
                     item.kind == .brokenSignature ? L("Повреждённая подпись") :
-                    item.kind == .quarantined ? L("Карантин Gatekeeper") :
-                    item.kind == .unsignedApp ? L("Без подписи") :
-                    item.kind == .suspiciousLaunchAgent ? L("Подозрительный автозапуск") :
-                    L("Скрытый исполняемый файл")
+                        item.kind == .quarantined ? L("Карантин Gatekeeper") :
+                        item.kind == .unsignedApp ? L("Без подписи") :
+                        item.kind == .suspiciousLaunchAgent ? L("Подозрительный автозапуск") :
+                        L("Скрытый исполняемый файл")
                 )
-                    .font(.system(size: 10))
-                    .foregroundStyle(item.kind == .brokenSignature || item.kind == .hiddenExecutable ? .red : .orange)
-                    .lineLimit(1)
+                .font(.system(size: 10))
+                .foregroundStyle(item.kind == .brokenSignature || item.kind == .hiddenExecutable ? .red : .orange)
+                .lineLimit(1)
             }
-
+            
             Spacer()
-
+            
             Menu {
                 if item.kind.isHealCandidate {
                     Button { securityScanner.heal(item) } label: {
@@ -1385,7 +1421,7 @@ struct CompactMenuPopoverView: View {
         }
         .padding(.horizontal, 9)
     }
-
+    
     private var filteredApps: [NSRunningApplication] {
         let myBundle = Bundle.main.bundleIdentifier
         return monitor.runningApps.filter { app in
@@ -1400,16 +1436,16 @@ struct CompactMenuPopoverView: View {
             }
         }
     }
-
+    
     private var uptimeText: String {
         let totalMinutes = Int(ProcessInfo.processInfo.systemUptime) / 60
         return "\(totalMinutes / 60) \(L("ч")) \(totalMinutes % 60) \(L("мин"))"
     }
-
-
-
-
-
+    
+    
+    
+    
+    
     private func sensorMax(matching keywords: [String]) -> Double? {
         monitor.snapshot.temperatures
             .filter { sensor in
@@ -1419,7 +1455,7 @@ struct CompactMenuPopoverView: View {
             .map(\.value)
             .max()
     }
-
+    
     private func ringCard(title: String, subtitle: String, percent: Double, color: Color) -> some View {
         let clamped = max(0, min(1, percent / 100))
         return VStack(spacing: 5) {
@@ -1447,7 +1483,7 @@ struct CompactMenuPopoverView: View {
         .padding(.horizontal, 4)
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
     }
-
+    
     private func miniStat(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
@@ -1464,7 +1500,7 @@ struct CompactMenuPopoverView: View {
         .padding(7)
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
     }
-
+    
     private func bigTile(title: String, value: String, progress: Double, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
@@ -1488,7 +1524,7 @@ struct CompactMenuPopoverView: View {
         .padding(10)
         .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
     }
-
+    
     private func tempBar(title: String, celsius: Double?, color: Color) -> some View {
         let ratio = max(0, min(1, (celsius ?? 0) / 100))
         return VStack(alignment: .leading, spacing: 4) {
@@ -1501,50 +1537,50 @@ struct CompactMenuPopoverView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .monospacedDigit()
             }
-GeometryReader { geo in
-ZStack(alignment: .leading) {
-Capsule().fill(color.opacity(0.2))
-Capsule().fill(color).frame(width: geo.size.width * ratio)
-}
-}
-.frame(height: 4)
-}
-}
-private func networkCard(symbol: String, title: String, rateText: String, points: [MetricPoint], color: Color) -> some View {
-VStack(alignment: .leading, spacing: 4) {
-HStack(spacing: 4) {
-Image(systemName: symbol)
-.font(.system(size: 9, weight: .bold))
-.foregroundStyle(color)
-Text(title)
-.font(.system(size: 10))
-.foregroundStyle(.secondary)
-Spacer()
-Text(rateText)
-.font(.system(size: 10, weight: .semibold))
-.monospacedDigit()
-.lineLimit(1)
-}
-Chart(points) { pt in
-LineMark(
-x: .value("t", pt.date),
-y: .value("v", pt.value)
-)
-.foregroundStyle(color)
-}
-.chartXAxis(.hidden)
-.chartYAxis(.hidden)
-.frame(height: 26)
-}
-.padding(8)
-.background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
-}
-
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(color.opacity(0.2))
+                    Capsule().fill(color).frame(width: geo.size.width * ratio)
+                }
+            }
+            .frame(height: 4)
+        }
+    }
+    private func networkCard(symbol: String, title: String, rateText: String, points: [MetricPoint], color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(color)
+                Text(title)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(rateText)
+                    .font(.system(size: 10, weight: .semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+            }
+            Chart(points) { pt in
+                LineMark(
+                    x: .value("t", pt.date),
+                    y: .value("v", pt.value)
+                )
+                .foregroundStyle(color)
+            }
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .frame(height: 26)
+        }
+        .padding(8)
+        .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+    }
+    
     private var maxSensorTemp: Double {
         let temps = monitor.snapshot.temperatures.map(\.value).filter { $0 > 0 && $0 < 130 }
         return temps.max() ?? (monitor.snapshot.cpuTemperature ?? 0)
     }
-
+    
     private func applyPresetMode(_ preset: FanCurvePreset, rpm: Double?) {
         let fans = monitor.snapshot.fans
         let store = FanControlStore.shared
@@ -1564,7 +1600,7 @@ y: .value("v", pt.value)
             store.setManualTargets(targets)
         }
     }
-
+    
     private func applyManualRpm(_ rpm: Double) {
         let fans = monitor.snapshot.fans
         let store = FanControlStore.shared
@@ -1575,7 +1611,7 @@ y: .value("v", pt.value)
         UserDefaults.standard.set(pct, forKey: "macinfo_fan_constant_percent")
         store.sync(fans: fans, maxTemp: maxSensorTemp)
     }
-
+    
     private func fanPresetButton(title: String, rpm: Double?, preset: FanCurvePreset) -> some View {
         let isSelected = rpm == nil ? !manualFan : (manualFan && Int(targetRPM) == Int(rpm!))
         return Button(title) {

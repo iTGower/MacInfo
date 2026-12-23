@@ -1183,3 +1183,47 @@
 "Быстрый калькулятор (Numlex)" = "Schnellrechner (Numlex)";
 "120 € in $, 256 GB in GiB, 15% of 4800…" = "120 € in $, 256 GB in GiB, 15% of 4800…";
 "Нажмите, чтобы скопировать результат" = "Klicken zum Kopieren";
+
+// MARK: - Full Calculator Window (NumlexCore)
+"Открыть окно калькулятора" = "Rechnerfenster öffnen";
+"Калькулятор Numlex" = "Numlex-Rechner";
+"Копировать всё" = "Alles kopieren";
+"Очистить" = "Leeren";
+"Сумма" = "Summe";
+"Нажмите, чтобы скопировать сумму" = "Klicken zum Kopieren der Summe";
+
+// MARK: - Windowify Screenshot Framer
+"Оформление скриншотов (Windowify)" = "Screenshot-Rahmen (Windowify)";
+"Заголовок окна" = "Fenstertitel";
+"Обновить предпросмотр" = "Vorschau aktualisieren";
+"Вставить" = "Einfügen";
+"Вставить изображение из буфера обмена" = "Bild aus der Zwischenablage einfügen";
+"Стиль окна" = "Fensterstil";
+"Стандартные параметры с заголовком" = "Standardoptionen mit Titelleiste";
+"Расширенное изображение без заголовка" = "Erweitertes Bild ohne Titelleiste";
+"Расширенное изображение с прозрачным заголовком" = "Erweitertes Bild mit transparenter Titelleiste";
+"Открыть…" = "Öffnen…";
+"Сохранить PNG…" = "PNG speichern…";
+"Копировать PNG" = "PNG kopieren";
+"Перетащите сюда изображение PNG или JPEG" = "PNG- oder JPEG-Bild hierher ziehen";
+"или нажмите «Открыть…», «Вставить» или «Снимок области»" = "oder auf Öffnen…, Einfügen oder Bereich aufnehmen klicken";
+"Вставлено из буфера" = "Aus Zwischenablage eingefügt";
+"Снимок экрана загружен" = "Bildschirmfoto aufgenommen";
+"Готовый PNG скопирован" = "PNG kopiert";
+"PNG сохранён" = "PNG gespeichert";
+
+// MARK: - Windowify Shortcuts & Tooltips
+"Открыть файл изображения (⌘O)" = "Bilddatei öffnen (⌘O)";
+"Вставить изображение из буфера обмена (⌘V)" = "Bild aus der Zwischenablage einfügen (⌘V)";
+"Сделать снимок выбранной области экрана (⌘⇧1)" = "Ausgewählten Bildschirmbereich aufnehmen (⌘⇧1)";
+"Сделать снимок выбранного окна (⌘⇧2)" = "Ausgewähltes Fenster aufnehmen (⌘⇧2)";
+"Сохранить оформленный PNG-файл (⌘S)" = "Gerahmte PNG-Datei speichern (⌘S)";
+"Скопировать оформленный PNG в буфер обмена (⌘⇧C)" = "Gerahmtes PNG in Zwischenablage kopieren (⌘⇧C)";
+
+// MARK: - Windowify Global Hotkeys
+"Оформить область в рамку" = "Bereichsfoto einrahmen";
+"Оформить окно в рамку" = "Fensterfoto einrahmen";
+
+// MARK: - Windowify Cancel Action
+"Отменить" = "Abbrechen";
+"Отменить и очистить текущий снимок (Esc)" = "Aktuellen Screenshot verwerfen (Esc)";

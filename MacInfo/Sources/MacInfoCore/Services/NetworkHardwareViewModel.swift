@@ -472,7 +472,6 @@ final class NetworkHardwareViewModel: ObservableObject {
     
     func startTrafficMonitoring() {
         updateTrafficMetrics()
-        trafficTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in }
     }
     
     private func updateTrafficMetrics() {
