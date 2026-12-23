@@ -1173,3 +1173,8 @@
 "Версия прошивки" = "Firmware Version";
 
 "Обновить" = "Refresh";
+
+// MARK: - Quick Calculator (NumlexCore)
+"Быстрый калькулятор (Numlex)" = "Quick Calculator (Numlex)";
+"120 € in $, 256 GB in GiB, 15% of 4800…" = "120 € in $, 256 GB in GiB, 15% of 4800…";
+"Нажмите, чтобы скопировать результат" = "Click to copy result";

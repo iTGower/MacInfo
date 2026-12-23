@@ -59,6 +59,9 @@ struct CompactMenuPopoverView: View {
     @State private var targetRPM: Double = 1000
     @State private var fanTargets: [Int: Double] = [:]
     @State private var selectedFanIndex: Int? = nil
+    @State private var showQuickCalc: Bool = false
+    @State private var quickCalcInput: String = ""
+    @State private var quickCalcCopied: Bool = false
 
     var body: some View {
         VStack(spacing: 10) {
@@ -344,12 +347,80 @@ struct CompactMenuPopoverView: View {
                     .disabled(ai.installedModels.isEmpty)
                     .help(L("Чат с Colibri AI"))
 
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            showQuickCalc.toggle()
+                        }
+                    } label: {
+                        Image(systemName: "function")
+                            .font(.system(size: 11, weight: .semibold))
+                            .padding(.horizontal, 4)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(showQuickCalc ? .accentColor : nil)
+                    .controlSize(.small)
+                    .fixedSize()
+                    .help(L("Быстрый калькулятор (Numlex)"))
+
                     if monitorAIResult != nil {
                         Button { monitorAIResult = nil } label: {
                             Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                         }
                         .buttonStyle(.plain)
                     }
+                }
+
+                if showQuickCalc {
+                    let calcAnswer = NumlexCalculatorService.shared.evaluate(quickCalcInput)
+                    HStack(spacing: 6) {
+                        Image(systemName: "function")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.secondary)
+
+                        TextField(L("120 € in $, 256 GB in GiB, 15% of 4800…"), text: $quickCalcInput)
+                            .textFieldStyle(.plain)
+                            .font(.system(size: 11, design: .monospaced))
+                            .onSubmit {
+                                if let ans = calcAnswer {
+                                    NSPasteboard.general.clearContents()
+                                    NSPasteboard.general.setString(ans, forType: .string)
+                                    quickCalcCopied = true
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { quickCalcCopied = false }
+                                }
+                            }
+
+                        if let ans = calcAnswer {
+                            Button {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(ans, forType: .string)
+                                quickCalcCopied = true
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { quickCalcCopied = false }
+                            } label: {
+                                HStack(spacing: 3) {
+                                    Text("= \(ans)")
+                                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                    Image(systemName: quickCalcCopied ? "checkmark" : "doc.on.doc")
+                                        .font(.system(size: 9))
+                                }
+                                .foregroundStyle(quickCalcCopied ? .green : .accentColor)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill((quickCalcCopied ? Color.green : Color.accentColor).opacity(0.14)))
+                            }
+                            .buttonStyle(.plain)
+                            .help(L("Нажмите, чтобы скопировать результат"))
+                        } else if !quickCalcInput.isEmpty {
+                            Button { quickCalcInput = "" } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
                 }
 
                 if let mResult = monitorAIResult {

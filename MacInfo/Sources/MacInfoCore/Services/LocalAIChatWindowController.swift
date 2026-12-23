@@ -200,6 +200,9 @@ struct LocalAIChatView: View {
         isSending = true
         var promptBody = messages.suffix(6).map { "\($0.role == .user ? "User" : "Assistant"): \($0.text)" }.joined(separator: "\n")
         if includeMetrics && !metricsSnapshot.isEmpty { promptBody += "\n\n[Current Mac Telemetry]: \(metricsSnapshot)" }
+        if let verifiedCalc = NumlexCalculatorService.shared.verifiedContextForPrompt(trimmed) {
+            promptBody += "\n\n[Verified NumlexCore Exact Calculation]: \(verifiedCalc)\nUse this exact verified value in your answer."
+        }
         Task { @MainActor in
             defer { isSending = false }
             do {
