@@ -1227,3 +1227,7 @@
 // MARK: - Windowify Cancel Action
 "Отменить" = "Abbrechen";
 "Отменить и очистить текущий снимок (Esc)" = "Aktuellen Screenshot verwerfen (Esc)";
+
+// MARK: - Camera Timed Recording
+"Запись с камеры (3 сек)" = "Kameraaufnahme (3 Sek.)";
+"Запись с камеры (5 сек)" = "Kameraaufnahme (5 Sek.)";
