@@ -44,10 +44,13 @@ build_target() {
       -project "$PROJECT_DIR/${APP_NAME}.xcodeproj" \
       -scheme "$SCHEME_NAME" \
       -configuration Release \
+      -destination "generic/platform=macOS" \
       -archivePath "$ARCHIVE_PATH" \
       ARCHS="$ARCHS_FLAG" \
       ONLY_ACTIVE_ARCH=NO \
       SKIP_INSTALL=NO \
+      SWIFT_COMPILATION_MODE=incremental \
+      SWIFT_OPTIMIZATION_LEVEL=-Onone \
       -quiet
 
     echo "📦 [2/3] Извлечение приложения и проверка параметров..."
